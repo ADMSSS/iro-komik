@@ -65,6 +65,7 @@ $chapterLabel = format_chapter_number((float) $chapter['chapter_number']);
 $prevId = $chapter['prev_chapter_id'] !== null ? (int) $chapter['prev_chapter_id'] : null;
 $nextId = $chapter['next_chapter_id'] !== null ? (int) $chapter['next_chapter_id'] : null;
 $comicUrl = base_url('comic.php?slug=' . rawurlencode((string) $chapter['comic_slug']));
+$pageCount = count($chapter['pages']);
 $pageTitle = (string) $chapter['comic_title'] . ' Ch. ' . $chapterLabel . ' — Iro Komik';
 $pageDescription = 'Baca ' . (string) $chapter['comic_title'] . ' Chapter ' . $chapterLabel . ' Bahasa Indonesia di Iro Komik.';
 $bodyClass = 'page-reader';
@@ -97,19 +98,6 @@ require __DIR__ . '/includes/navbar.php';
       <?php if ($nextId !== null): ?>
         <a class="btn btn-sm" href="<?php echo e(base_url('read.php?chapter_id=' . $nextId)); ?>" aria-label="Chapter berikutnya">&rsaquo;</a>
       <?php endif; ?>
-
-      <div class="tab-pills" role="group" aria-label="Mode baca">
-        <button type="button" class="tab-pill is-active" data-reader-mode="long">Scroll Vertikal</button>
-        <button type="button" class="tab-pill" data-reader-mode="paged">Per Halaman</button>
-      </div>
-      <span class="badge" id="readerPageIndicator" hidden>1 / <?php echo count($chapter['pages']); ?></span>
-
-      <div class="tab-pills" role="group" aria-label="Lebar gambar">
-        <button type="button" class="tab-pill is-active" data-reader-width="is-fit">Pas Layar</button>
-        <button type="button" class="tab-pill" data-reader-width="is-medium">Sedang</button>
-        <button type="button" class="tab-pill" data-reader-width="is-full">Penuh</button>
-      </div>
-
       <button type="button" class="btn btn-sm btn-danger" data-report-comic="<?php echo $comicId; ?>" data-report-chapter="<?php echo $chapterId; ?>">Laporan</button>
     </div>
   </div>
@@ -128,23 +116,28 @@ require __DIR__ . '/includes/navbar.php';
     <?php $adSlot = 'top'; require __DIR__ . '/includes/ad_banner.php'; ?>
   </div>
 
-  <div id="readerCanvas" class="reader-canvas is-fit" data-comic-id="<?php echo $comicId; ?>" data-chapter-id="<?php echo $chapterId; ?>" data-queue-mode="<?php echo $isQueueMode ? '1' : '0'; ?>">
-    <?php if (count($chapter['pages']) === 0): ?>
-      <div class="empty-state" style="width:100%;">Halaman komik belum tersedia untuk chapter ini.</div>
-    <?php else: ?>
-      <?php foreach ($chapter['pages'] as $idx => $pg): ?>
-        <?php $pageSrc = iro_asset_url((string) $pg['image_path']); ?>
-        <?php if ($pageSrc !== ''): ?>
-          <img class="reader-page<?php echo $idx === 0 ? ' is-current' : ''; ?>"
-               src="<?php echo e($pageSrc); ?>"
-               alt="Halaman <?php echo (int) $pg['page_number']; ?> — <?php echo e((string) $chapter['comic_title']); ?> Ch. <?php echo e($chapterLabel); ?>"
-               loading="lazy" decoding="async">
-        <?php endif; ?>
-      <?php endforeach; ?>
-    <?php endif; ?>
+  <div class="reader-stage">
+    <div id="readerCanvas" class="reader-canvas mode-long fit-width bg-default show-page-numbers" data-comic-id="<?php echo $comicId; ?>" data-chapter-id="<?php echo $chapterId; ?>" data-queue-mode="<?php echo $isQueueMode ? '1' : '0'; ?>">
+      <?php if ($pageCount === 0): ?>
+        <div class="empty-state" style="width:100%;">Halaman komik belum tersedia untuk chapter ini.</div>
+      <?php else: ?>
+        <?php foreach ($chapter['pages'] as $idx => $pg): ?>
+          <?php $pageSrc = iro_asset_url((string) $pg['image_path']); ?>
+          <?php if ($pageSrc !== ''): ?>
+            <div class="reader-page-wrap<?php echo $idx === 0 ? ' is-current' : ''; ?>" data-page-index="<?php echo $idx; ?>">
+              <span class="reader-page-num" aria-hidden="true"><?php echo (int) $pg['page_number']; ?></span>
+              <img class="reader-page"
+                   src="<?php echo e($pageSrc); ?>"
+                   alt="Halaman <?php echo (int) $pg['page_number']; ?> — <?php echo e((string) $chapter['comic_title']); ?> Ch. <?php echo e($chapterLabel); ?>"
+                   loading="lazy" decoding="async">
+            </div>
+          <?php endif; ?>
+        <?php endforeach; ?>
+      <?php endif; ?>
+    </div>
   </div>
 
-  <div class="container">
+  <div class="container" id="readerBottomAnchor">
     <div class="reader-nav-bottom">
       <?php if ($prevId !== null): ?>
         <a class="btn" href="<?php echo e(base_url('read.php?chapter_id=' . $prevId)); ?>">&laquo; Chapter Sebelumnya</a>
@@ -216,4 +209,195 @@ require __DIR__ . '/includes/navbar.php';
     </section>
   </div>
 </main>
+
+<!-- Floating Single Page Pagination Bar (shown only in Single page mode) -->
+<nav class="reader-pager" id="readerPager" hidden aria-label="Navigasi halaman">
+  <button type="button" class="reader-pager-btn" id="readerPrevPage">&larr; Page</button>
+  <span class="reader-pager-count" id="readerPageIndicator">Page 1 / <?php echo max(1, $pageCount); ?></span>
+  <button type="button" class="reader-pager-btn" id="readerNextPage">Page &rarr;</button>
+</nav>
+
+<!-- Reader Chapter List Modal -->
+<div class="reader-panel-backdrop" id="readerChapterModal" aria-hidden="true">
+  <div class="reader-modal-card" role="dialog" aria-modal="true" aria-labelledby="readerChapterTitle">
+    <div class="reader-panel-head">
+      <h2 class="reader-panel-title" id="readerChapterTitle">Chapter List</h2>
+      <button type="button" class="reader-panel-close" data-reader-close aria-label="Tutup daftar chapter">&times;</button>
+    </div>
+    <div class="reader-chapter-search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <label class="sr-only" for="readerChapterSearch">Cari chapter</label>
+      <input type="search" id="readerChapterSearch" class="reader-chapter-search" placeholder="Search chapter..." autocomplete="off">
+    </div>
+    <div class="reader-chapter-list" id="readerChapterList">
+      <?php foreach ($allChapters as $opt): ?>
+        <?php
+          $optNum = format_chapter_number((float) $opt['chapter_number']);
+          $optTitle = trim((string) $opt['title']);
+          $optUrl = base_url('read.php?chapter_id=' . (int) $opt['id']);
+          $isCurr = (int) $opt['id'] === $chapterId;
+          $searchKey = strtolower('chapter ' . $optNum . ' ' . $optTitle);
+        ?>
+        <a class="reader-chapter-item<?php echo $isCurr ? ' is-current' : ''; ?>"
+           href="<?php echo e($optUrl); ?>"
+           data-chapter-search="<?php echo e($searchKey); ?>"<?php echo $isCurr ? ' aria-current="page"' : ''; ?>>
+          <span>
+            <strong>Chapter <?php echo e($optNum); ?></strong>
+            <?php if ($optTitle !== ''): ?>
+              <span class="muted" style="font-size:0.8rem;margin-left:6px;"><?php echo e($optTitle); ?></span>
+            <?php endif; ?>
+          </span>
+          <span class="reader-chapter-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      <?php endforeach; ?>
+      <div class="muted" id="readerChapterEmpty" style="text-align:center;padding:18px 8px;font-size:0.86rem;" hidden>Chapter tidak ditemukan.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Unified Reader Settings Panel (includes Image width & height controls) -->
+<div class="reader-settings-pop" id="readerSettingsPanel" role="dialog" aria-labelledby="readerSettingsTitle" hidden>
+  <div class="reader-panel-head">
+    <h2 class="reader-panel-title" id="readerSettingsTitle">Reader settings</h2>
+    <button type="button" class="reader-panel-close" data-reader-close aria-label="Tutup pengaturan baca">&times;</button>
+  </div>
+
+  <div class="reader-settings-body">
+    <div class="reader-setting-group">
+      <div class="reader-setting-label">Reading mode</div>
+      <div class="reader-btn-grid cols-3" role="group" aria-label="Reading mode">
+        <button type="button" class="reader-opt-btn is-active" data-reader-mode="long">Long strip</button>
+        <button type="button" class="reader-opt-btn" data-reader-mode="webtoon">Webtoon</button>
+        <button type="button" class="reader-opt-btn" data-reader-mode="paged">Single page</button>
+      </div>
+    </div>
+
+    <div class="reader-setting-group">
+      <div class="reader-setting-label">Image fit</div>
+      <div class="reader-btn-grid cols-3" role="group" aria-label="Image fit">
+        <button type="button" class="reader-opt-btn is-active" data-reader-fit="fit-width">Fit width</button>
+        <button type="button" class="reader-opt-btn" data-reader-fit="fit-height">Fit height</button>
+        <button type="button" class="reader-opt-btn" data-reader-fit="original">Original</button>
+      </div>
+    </div>
+
+    <div class="reader-setting-group" id="readerWidthControls">
+      <div class="reader-slider-row">
+        <label class="reader-setting-label" for="readerPageWidthRange">Page width</label>
+        <span class="reader-slider-val" id="readerPageWidthVal">100%</span>
+      </div>
+      <input type="range" class="reader-range" id="readerPageWidthRange" min="30" max="100" step="5" value="100">
+
+      <div class="reader-slider-row" style="margin-top:10px;">
+        <label class="reader-setting-label" for="readerMaxWidthRange">Maximum width</label>
+        <span class="reader-slider-val" id="readerMaxWidthVal">920 px</span>
+      </div>
+      <input type="range" class="reader-range" id="readerMaxWidthRange" min="480" max="1600" step="20" value="920">
+    </div>
+
+    <div class="reader-setting-group" id="readerHeightControls" hidden>
+      <div class="reader-slider-row">
+        <label class="reader-setting-label" for="readerMaxHeightRange">Maximum height</label>
+        <span class="reader-slider-val" id="readerMaxHeightVal">92 vh</span>
+      </div>
+      <input type="range" class="reader-range" id="readerMaxHeightRange" min="50" max="100" step="2" value="92">
+    </div>
+
+    <div class="reader-setting-group" id="readerGapControls">
+      <div class="reader-slider-row">
+        <label class="reader-setting-label" for="readerPageGapRange">Page gap</label>
+        <span class="reader-slider-val" id="readerPageGapVal">8 px</span>
+      </div>
+      <input type="range" class="reader-range" id="readerPageGapRange" min="0" max="32" step="2" value="8">
+    </div>
+
+    <div class="reader-setting-group">
+      <div class="reader-setting-label">Background <span class="muted" style="font-weight:400;font-size:0.75rem;">(jarak antar gambar)</span></div>
+      <div class="reader-btn-grid cols-4" role="group" aria-label="Background jarak komik">
+        <button type="button" class="reader-opt-btn is-active" data-reader-bg="default">Default</button>
+        <button type="button" class="reader-opt-btn" data-reader-bg="black">Black</button>
+        <button type="button" class="reader-opt-btn" data-reader-bg="gray">Gray</button>
+        <button type="button" class="reader-opt-btn" data-reader-bg="white">White</button>
+      </div>
+    </div>
+
+    <div class="reader-setting-group">
+      <div class="reader-slider-row">
+        <label class="reader-setting-label" for="readerAutoSpeedRange">Auto-scroll speed</label>
+        <span class="reader-slider-val" id="readerAutoSpeedVal">3x</span>
+      </div>
+      <input type="range" class="reader-range" id="readerAutoSpeedRange" min="1" max="10" step="1" value="3">
+    </div>
+
+    <div class="reader-setting-group" style="margin-bottom:0;">
+      <div class="reader-setting-label">Reading preferences</div>
+      <label class="reader-check-row">
+        <span>Hide controls when scrolling down</span>
+        <input type="checkbox" id="readerPrefHideControls" checked>
+      </label>
+      <label class="reader-check-row">
+        <span>Show page numbers</span>
+        <input type="checkbox" id="readerPrefPageNumbers" checked>
+      </label>
+      <label class="reader-check-row">
+        <span>Preload next pages</span>
+        <input type="checkbox" id="readerPrefPreload" checked>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Bottom Reader Control Dock -->
+<nav class="reader-dock" id="readerDock" aria-label="Kontrol baca komik">
+  <button type="button" class="reader-dock-btn" id="readerChaptersBtn" aria-haspopup="dialog" aria-controls="readerChapterModal" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <line x1="4" y1="6" x2="20" y2="6"></line>
+      <line x1="4" y1="12" x2="16" y2="12"></line>
+      <line x1="4" y1="18" x2="12" y2="18"></line>
+    </svg>
+    <span>Chapters</span>
+  </button>
+
+  <button type="button" class="reader-dock-btn" id="readerAutoScrollBtn" aria-pressed="false">
+    <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <polygon points="6 4 20 12 6 20 6 4"></polygon>
+    </svg>
+    <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+      <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+      <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+    </svg>
+    <span id="readerAutoScrollLabel">Auto-scroll</span>
+  </button>
+
+  <button type="button" class="reader-dock-btn" id="readerSettingsBtn" aria-haspopup="dialog" aria-controls="readerSettingsPanel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <line x1="4" y1="7" x2="20" y2="7"></line>
+      <circle cx="9" cy="7" r="2.2" fill="currentColor"></circle>
+      <line x1="4" y1="17" x2="20" y2="17"></line>
+      <circle cx="15" cy="17" r="2.2" fill="currentColor"></circle>
+    </svg>
+    <span>Settings</span>
+  </button>
+
+  <span class="reader-dock-sep" aria-hidden="true"></span>
+
+  <button type="button" class="reader-dock-btn is-icon" id="readerScrollTopBtn" aria-label="Gulir ke atas" title="Ke atas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="5" y1="5" x2="19" y2="5"></line>
+      <polyline points="7 14 12 9 17 14"></polyline>
+      <line x1="12" y1="9" x2="12" y2="20"></line>
+    </svg>
+  </button>
+
+  <button type="button" class="reader-dock-btn is-icon" id="readerScrollBottomBtn" aria-label="Gulir ke bawah" title="Ke bawah">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="7 11 12 16 17 11"></polyline>
+      <line x1="12" y1="4" x2="12" y2="16"></line>
+      <line x1="5" y1="20" x2="19" y2="20"></line>
+    </svg>
+  </button>
+</nav>
 <?php require __DIR__ . '/includes/footer.php'; ?>

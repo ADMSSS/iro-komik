@@ -16,6 +16,11 @@
 /* Mobile Breakpoint (<= 768px) */
 @media (max-width: 768px) {
   body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  body.page-reader .bottom-nav { display: none !important; }
+  .reader-dock { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding: 5px 6px; gap: 2px; }
+  .reader-dock-btn { min-height: 36px; padding: 0 10px; font-size: 0.78rem; gap: 5px; }
+  .reader-dock-btn.is-icon { width: 34px; }
+  .reader-pager, .reader-settings-pop { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   .container { padding-left: 14px; padding-right: 14px; }
   .browse-shell { padding-top: 24px; padding-bottom: 40px; }
   .nav-search { display: none; }
