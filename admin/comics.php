@@ -39,8 +39,9 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST') {
         $coverPath = $existing !== null ? (string) ($existing['cover_path'] ?? '') : '';
     }
 
+    $managedTrackerProviders = array('anilist', 'mal', 'mangaupdates');
     $trackers = array();
-    foreach (array('anilist', 'mal', 'mangaupdates') as $prov) {
+    foreach ($managedTrackerProviders as $prov) {
         $tid = trim((string) ($_POST['tracker_id_' . $prov] ?? ''));
         if ($tid === '') {
             continue;
@@ -74,6 +75,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST') {
         'format_ids' => $formatIds,
         'tags_text' => (string) ($_POST['tags_text'] ?? ''),
         'trackers' => $trackers,
+        'managed_tracker_providers' => $managedTrackerProviders,
     );
 
     try {

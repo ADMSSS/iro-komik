@@ -195,9 +195,7 @@ require __DIR__ . '/includes/navbar.php';
               <span class="muted" style="font-size:0.78rem;"><?php echo e(time_ago_id((string) $cm['created_at'])); ?></span>
             </div>
             <p style="margin:8px 0;">
-              <?php echo (!empty($cm['has_spoiler']) && strpos((string) $cm['body'], '||') === false)
-                  ? '<span class="spoiler" role="button" tabindex="0" title="Klik untuk melihat spoiler">' . nl2br(e((string) $cm['body']), false) . '</span>'
-                  : iro_render_spoilers((string) $cm['body']); ?>
+              <?php echo iro_render_comment_body((string) $cm['body'], !empty($cm['has_spoiler'])); ?>
             </p>
             <?php if (!empty($cm['replies'])): ?>
               <div class="comment-replies">
@@ -207,7 +205,7 @@ require __DIR__ . '/includes/navbar.php';
                       <?php echo iro_render_author_link((string) $rep['username'], (string) $rep['display_name']); ?>
                       <span class="muted" style="font-size:0.76rem;"><?php echo e(time_ago_id((string) $rep['created_at'])); ?></span>
                     </div>
-                    <p style="margin:6px 0 0;"><?php echo iro_render_spoilers((string) $rep['body']); ?></p>
+                    <p style="margin:6px 0 0;"><?php echo iro_render_comment_body((string) $rep['body'], !empty($rep['has_spoiler'])); ?></p>
                   </article>
                 <?php endforeach; ?>
               </div>

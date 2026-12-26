@@ -69,14 +69,62 @@ function sanitize_session_account(array $account): array
     );
 }
 
+function &_auth_account_cache(): array
+{
+    static $cache = array();
+
+    return $cache;
+}
+
+function reset_auth_cache(): void
+{
+    $cache = &_auth_account_cache();
+    $cache = array();
+}
+
+function _fetch_live_auth_status(int $accountId): ?array
+{
+    $dbName = (string) (iro_config()['db_name'] ?? '');
+    $cacheKey = $dbName . ':' . $accountId;
+    $cache = &_auth_account_cache();
+
+    if (array_key_exists($cacheKey, $cache)) {
+        return $cache[$cacheKey];
+    }
+
+    try {
+        $stmt = db()->prepare('SELECT role, status FROM users WHERE id = :id LIMIT 1');
+        $stmt->bindValue(':id', $accountId, PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        $cache[$cacheKey] = is_array($row) ? array(
+            'role' => (string) ($row['role'] ?? ''),
+            'status' => (string) ($row['status'] ?? ''),
+        ) : null;
+    } catch (PDOException $e) {
+        error_log('Iro Komik auth status lookup failed: ' . $e->getMessage());
+        return null;
+    }
+
+    return $cache[$cacheKey];
+}
+
+function rotate_csrf_token(): string
+{
+    start_app_session();
+    $token = bin2hex(random_bytes(32));
+    $_SESSION['_csrf_token'] = $token;
+
+    return $token;
+}
+
 function csrf_token(): string
 {
     start_app_session();
 
     $existing = $_SESSION['_csrf_token'] ?? '';
     if (!is_string($existing) || strlen($existing) < 32) {
-        $existing = bin2hex(random_bytes(32));
-        $_SESSION['_csrf_token'] = $existing;
+        return rotate_csrf_token();
     }
 
     return $existing;
@@ -107,7 +155,15 @@ function current_user(): ?array
         return null;
     }
 
-    if ((int) ($user['id'] ?? 0) <= 0 || ($user['role'] ?? '') !== 'user' || ($user['status'] ?? '') !== 'active') {
+    $userId = (int) ($user['id'] ?? 0);
+    if ($userId <= 0 || ($user['role'] ?? '') !== 'user' || ($user['status'] ?? '') !== 'active') {
+        unset($_SESSION['user']);
+        return null;
+    }
+
+    $live = _fetch_live_auth_status($userId);
+    if ($live === null || $live['status'] !== 'active' || $live['role'] !== 'user') {
+        unset($_SESSION['user']);
         return null;
     }
 
@@ -123,11 +179,25 @@ function current_admin(): ?array
         return null;
     }
 
-    if ((int) ($admin['id'] ?? 0) <= 0 || !in_array((string) ($admin['role'] ?? ''), array('admin', 'super_admin'), true)) {
+    $adminId = (int) ($admin['id'] ?? 0);
+    $sessionRole = (string) ($admin['role'] ?? '');
+    if (
+        $adminId <= 0
+        || !in_array($sessionRole, array('admin', 'super_admin'), true)
+        || ($admin['status'] ?? '') !== 'active'
+    ) {
+        unset($_SESSION['admin']);
         return null;
     }
 
-    if (($admin['status'] ?? '') !== 'active') {
+    $live = _fetch_live_auth_status($adminId);
+    if (
+        $live === null
+        || $live['status'] !== 'active'
+        || !in_array($live['role'], array('admin', 'super_admin'), true)
+        || $live['role'] !== $sessionRole
+    ) {
+        unset($_SESSION['admin']);
         return null;
     }
 
@@ -142,6 +212,8 @@ function login_user_session(array $user): bool
 
     start_app_session();
     regenerate_session_safely();
+    reset_auth_cache();
+    rotate_csrf_token();
     $_SESSION['user'] = sanitize_session_account($user);
 
     return true;
@@ -156,6 +228,8 @@ function login_admin_session(array $admin): bool
 
     start_app_session();
     regenerate_session_safely();
+    reset_auth_cache();
+    rotate_csrf_token();
     $_SESSION['admin'] = sanitize_session_account($admin);
 
     return true;
@@ -166,6 +240,8 @@ function logout_user_session(): void
     start_app_session();
     unset($_SESSION['user']);
     regenerate_session_safely();
+    reset_auth_cache();
+    rotate_csrf_token();
 }
 
 function logout_admin_session(): void
@@ -173,6 +249,8 @@ function logout_admin_session(): void
     start_app_session();
     unset($_SESSION['admin']);
     regenerate_session_safely();
+    reset_auth_cache();
+    rotate_csrf_token();
 }
 
 function require_user_api(): array

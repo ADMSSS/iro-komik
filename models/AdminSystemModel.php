@@ -244,7 +244,10 @@ class AdminSystemModel
                 self::syncPivotIds($pdo, 'comic_tags', 'tags', 'tag_id', $savedId, $tagIds);
             }
             if (array_key_exists('trackers', $data) && is_array($data['trackers'])) {
-                self::syncTrackers($pdo, $savedId, $data['trackers']);
+                $managedProviders = (array_key_exists('managed_tracker_providers', $data) && is_array($data['managed_tracker_providers']))
+                    ? $data['managed_tracker_providers']
+                    : null;
+                self::syncTrackers($pdo, $savedId, $data['trackers'], $managedProviders);
             }
 
             if ($startedTx) {
@@ -895,6 +898,10 @@ class AdminSystemModel
         $stmt->bindValue(':id', $targetUserId, PDO::PARAM_INT);
         $stmt->execute();
 
+        if (function_exists('reset_auth_cache')) {
+            reset_auth_cache();
+        }
+
         return $stmt->rowCount() > 0;
     }
 
@@ -902,7 +909,7 @@ class AdminSystemModel
     {
         $id = (int) ($actorAdmin['id'] ?? 0);
         $role = (string) ($actorAdmin['role'] ?? '');
-        $status = (string) ($actorAdmin['status'] ?? 'active');
+        $status = (string) ($actorAdmin['status'] ?? '');
 
         if ($id <= 0 || $role !== 'super_admin' || $status !== 'active') {
             throw new RuntimeException('Akses ditolak: tindakan ini khusus Super Admin.', 403);
@@ -915,7 +922,7 @@ class AdminSystemModel
     {
         $id = (int) ($actorAdmin['id'] ?? 0);
         $role = (string) ($actorAdmin['role'] ?? '');
-        $status = (string) ($actorAdmin['status'] ?? 'active');
+        $status = (string) ($actorAdmin['status'] ?? '');
 
         if ($id <= 0 || !in_array($role, array('admin', 'super_admin'), true) || $status !== 'active') {
             throw new RuntimeException('Akses ditolak: sesi admin tidak sah.', 403);
@@ -1034,11 +1041,37 @@ class AdminSystemModel
         return $ids;
     }
 
-    private static function syncTrackers(PDO $pdo, int $comicId, array $trackers): void
+    private static function syncTrackers(PDO $pdo, int $comicId, array $trackers, ?array $managedProviders = null): void
     {
-        $del = $pdo->prepare('DELETE FROM comic_trackers WHERE comic_id = :cid');
-        $del->bindValue(':cid', $comicId, PDO::PARAM_INT);
-        $del->execute();
+        $rawManaged = $managedProviders !== null
+            ? $managedProviders
+            : array('anilist', 'mal', 'mangaupdates');
+
+        $providersToReset = array();
+        foreach ($rawManaged as $rawProv) {
+            if (!is_scalar($rawProv)) {
+                continue;
+            }
+            $prov = strtolower(trim((string) $rawProv));
+            if (in_array($prov, self::ALLOWED_TRACKER_PROVIDERS, true) && !in_array($prov, $providersToReset, true)) {
+                $providersToReset[] = $prov;
+            }
+        }
+
+        if (count($providersToReset) > 0) {
+            $placeholders = array();
+            foreach ($providersToReset as $idx => $prov) {
+                $placeholders[] = ':mp_' . $idx;
+            }
+            $del = $pdo->prepare(
+                'DELETE FROM comic_trackers WHERE comic_id = :cid AND provider IN (' . implode(', ', $placeholders) . ')'
+            );
+            $del->bindValue(':cid', $comicId, PDO::PARAM_INT);
+            foreach ($providersToReset as $idx => $prov) {
+                $del->bindValue(':mp_' . $idx, $prov, PDO::PARAM_STR);
+            }
+            $del->execute();
+        }
 
         $ins = $pdo->prepare(
             'INSERT INTO comic_trackers (comic_id, provider, external_id, external_url, external_score)

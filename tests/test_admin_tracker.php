@@ -264,11 +264,27 @@ function test_admin_files_compat_security_and_htaccess(): void
     admin_test_load_models();
     $root = admin_test_root();
 
+    $rootHt = $root . '/.htaccess';
+    assert_true(is_file($rootHt), 'Missing root .htaccess');
+    $rootHtContent = (string) file_get_contents($rootHt);
+    assert_contains('includes|cache', $rootHtContent, 'Root .htaccess must block includes and cache');
+
     $htaccess = $root . '/uploads/.htaccess';
     assert_true(is_file($htaccess), 'Missing uploads/.htaccess');
     $htContent = strtolower((string) file_get_contents($htaccess));
     assert_contains('php_flag engine off', $htContent, 'uploads/.htaccess must disable PHP engine');
     assert_contains('require all denied', $htContent, 'uploads/.htaccess must deny PHP script files');
+    foreach (array('pht', 'phps', 'shtml', 'inc') as $ext) {
+        assert_contains($ext, $htContent, 'uploads/.htaccess must block .' . $ext);
+    }
+
+    foreach (array('config', 'database', 'models', 'includes', 'tests', 'admin/includes') as $denyDir) {
+        $denyHt = $root . '/' . $denyDir . '/.htaccess';
+        assert_true(is_file($denyHt), 'Missing defense-in-depth .htaccess in ' . $denyDir);
+        $denyBody = strtolower((string) file_get_contents($denyHt));
+        assert_contains('require all denied', $denyBody, $denyDir . '/.htaccess must include Apache 2.4 deny');
+        assert_contains('deny from all', $denyBody, $denyDir . '/.htaccess must include Apache 2.2 deny');
+    }
 
     $purePhpFiles = array(
         $root . '/models/AdminSystemModel.php',
@@ -455,6 +471,17 @@ function test_admin_rbac_and_super_admin_controls(): void
                 AdminSystemModel::moderateCommunityPost($annId, $act, $admin);
             }, 'admin must not ' . $act . ' announcement post');
         }
+
+        // Fail-closed status check: actor arrays missing 'status' or banned MUST be rejected
+        assert_throws(RuntimeException::class, static function () use ($super, $sfx): void {
+            AdminSystemModel::saveAnnouncement(array('id' => $super['id'], 'role' => 'super_admin'), 'NoStatus ' . $sfx, 'Body');
+        }, 'assertSuperAdmin must fail closed when status key is missing');
+        assert_throws(RuntimeException::class, static function () use ($super, $sfx): void {
+            AdminSystemModel::saveAnnouncement(array('id' => $super['id'], 'role' => 'super_admin', 'status' => 'banned'), 'Banned ' . $sfx, 'Body');
+        }, 'assertSuperAdmin must reject banned actor');
+        assert_throws(RuntimeException::class, static function () use ($admin, $regularPostId): void {
+            AdminSystemModel::moderateCommunityPost($regularPostId, 'lock', array('id' => $admin['id'], 'role' => 'admin'));
+        }, 'assertAnyAdmin must fail closed when status key is missing');
 
         // Plain admin CAN moderate non-announcement post + delete comment
         assert_true(AdminSystemModel::moderateCommunityPost($regularPostId, 'lock', $admin), 'admin can lock regular post');
@@ -700,6 +727,57 @@ function test_admin_comic_crud_reports_contacts_and_metrics(): void
         assert_same(0, count($updated['tags']));
         assert_same(1, count($updated['trackers']));
         assert_same('999999', $updated['trackers'][0]['external_id']);
+
+        // Pre-existing mangadex & other trackers must be preserved when syncing managed providers
+        $pdo->prepare(
+            'INSERT INTO comic_trackers (comic_id, provider, external_id, external_url, external_score)
+             VALUES (:c, :p, :eid, :eurl, :es)'
+        )->execute(array(
+            ':c' => $comicId,
+            ':p' => 'mangadex',
+            ':eid' => 'md-uuid-123',
+            ':eurl' => 'https://mangadex.org/title/md-uuid-123',
+            ':es' => '8.80',
+        ));
+        $pdo->prepare(
+            'INSERT INTO comic_trackers (comic_id, provider, external_id, external_url, external_score)
+             VALUES (:c, :p, :eid, :eurl, :es)'
+        )->execute(array(
+            ':c' => $comicId,
+            ':p' => 'other',
+            ':eid' => 'custom-42',
+            ':eurl' => 'https://tracker.example.test/42',
+            ':es' => null,
+        ));
+
+        AdminSystemModel::saveComic(array(
+            'title' => 'Komik CRUD Revisi ' . $sfx,
+            'synopsis' => 'Sinopsis revisi.',
+            'type' => 'manga',
+            'status' => 'finished',
+            'content_rating' => 'safe',
+            'trackers' => array(
+                array(
+                    'provider' => 'mangaupdates',
+                    'external_id' => '77777',
+                    'external_url' => 'https://www.mangaupdates.com/series/77777',
+                    'external_score' => 8.5,
+                ),
+            ),
+            'managed_tracker_providers' => array('anilist', 'mal', 'mangaupdates'),
+        ), $adminId, $comicId);
+
+        $preserved = ComicModel::getById($comicId);
+        $byProvider = array();
+        foreach ($preserved['trackers'] as $trRow) {
+            $byProvider[(string) $trRow['provider']] = $trRow;
+        }
+        assert_false(isset($byProvider['anilist']), 'Cleared managed anilist tracker should be removed');
+        assert_true(isset($byProvider['mangaupdates']), 'Updated managed mangaupdates tracker should exist');
+        assert_true(isset($byProvider['mangadex']), 'Unmanaged mangadex tracker must be preserved');
+        assert_same('md-uuid-123', (string) $byProvider['mangadex']['external_id']);
+        assert_true(isset($byProvider['other']), 'Unmanaged other tracker must be preserved');
+        assert_same('custom-42', (string) $byProvider['other']['external_id']);
 
         // Reports & Contacts
         $pdo->prepare("INSERT INTO reports (user_id, comic_id, reason, details, status) VALUES (:u, :c, 'Gambar rusak', 'Hal 2 error', 'open')")

@@ -16,7 +16,7 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule ^(config|database|models|tests|docs|design|\.superpowers|\.git)(/|$) - [F,L]
+  RewriteRule ^(config|database|models|includes|cache|tests|docs|design|\.superpowers|\.git)(/|$) - [F,L]
 </IfModule>
 
 # Fallback header keamanan dasar

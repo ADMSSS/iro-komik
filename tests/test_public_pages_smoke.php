@@ -410,9 +410,11 @@ function smoke_seed_fixtures(): array
     UserLibraryModel::addChaptersToQueue($ids['user_id'], array($ids['chapter_id']));
     ReviewCommentModel::saveReview($ids['user_id'], $primaryComicId, 'recommended', 9, 'Cerita sangat seru dan rapi.');
     ReviewCommentModel::addComment($ids['user_id'], 'comic', $primaryComicId, 'Komentar awal dengan ||spoiler tersembunyi||.');
+    ReviewCommentModel::addComment($ids['user_id'], 'chapter', $ids['chapter_id'], 'Rahasia akhir bab tanpa pipa', null, true);
 
     $ids['collection_id'] = CollectionModel::create($ids['user_id'], 'Koleksi Smoke ' . $sfx, 'Deskripsi koleksi smoke.', true);
     CollectionModel::toggleItem($ids['collection_id'], $ids['user_id'], $primaryComicId);
+    ReviewCommentModel::addComment($ids['user_id'], 'collection', $ids['collection_id'], 'Spoiler koleksi tanpa pipa', null, true);
 
     $ids['post_id'] = CommunityModel::createPost(
         $ids['user_id'],
@@ -423,6 +425,7 @@ function smoke_seed_fixtures(): array
         array('question' => 'Siapa tokoh terkuat?', 'options' => array('Tokoh A', 'Tokoh B')),
         false
     );
+    ReviewCommentModel::addComment($ids['user_id'], 'post', $ids['post_id'], 'Spoiler thread tanpa pipa', null, true);
 
     return $ids;
 }
@@ -592,6 +595,7 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_same(1, $canvasNodes !== false ? $canvasNodes->length : 0, 'Reader must contain exactly one #readerCanvas');
         $nestedAds = $rXpath->query('//*[@id="readerCanvas"]//*[contains(concat(" ", normalize-space(@class), " "), " ad-banner ")]');
         assert_same(0, $nestedAds !== false ? $nestedAds->length : 0, 'Ads must never appear inside #readerCanvas');
+        assert_contains('aria-label="Tampilkan spoiler">Rahasia akhir bab tanpa pipa</span>', $reader['body'], 'read.php must mask has_spoiler comment');
 
         // Collections
         $cols = smoke_http_get($base . '/collections.php');
@@ -602,6 +606,7 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_same(200, $colDetail['status'], 'collections.php?id should return 200');
         smoke_assert_valid_html_shell($colDetail['body'], 'collections.php?id');
         assert_contains('user.php?u=' . rawurlencode($fixtures['username']), $colDetail['body']);
+        assert_contains('aria-label="Tampilkan spoiler">Spoiler koleksi tanpa pipa</span>', $colDetail['body'], 'collections.php must mask has_spoiler comment');
 
         // Community
         $comm = smoke_http_get($base . '/community.php');
@@ -617,6 +622,7 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('Masuk untuk Vote', $thread['body']);
         assert_contains('Masuk untuk Berkomentar', $thread['body']);
         assert_contains('user.php?u=' . rawurlencode($fixtures['username']), $thread['body']);
+        assert_contains('aria-label="Tampilkan spoiler">Spoiler thread tanpa pipa</span>', $thread['body'], 'community.php must mask has_spoiler comment');
 
         // User guest empty state & public profile privacy
         $userGuest = smoke_http_get($base . '/user.php');
@@ -634,6 +640,11 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('Postingan', $userPub['body']);
         assert_contains('Komentar', $userPub['body']);
         assert_false(stripos($userPub['body'], $fixtures['email']) !== false, 'Public profile must NEVER leak email address');
+
+        $userPubComments = smoke_http_get($base . '/user.php?u=' . rawurlencode($fixtures['username']) . '&ptab=comments');
+        assert_same(200, $userPubComments['status'], 'user.php?u&ptab=comments should return 200');
+        smoke_assert_valid_html_shell($userPubComments['body'], 'user.php?u&ptab=comments');
+        assert_contains('aria-label="Tampilkan spoiler">Spoiler thread tanpa pipa</span>', $userPubComments['body'], 'user.php public comments must mask has_spoiler comment');
 
         // Contact & Privacy & 404 + invalid CSRF POST guard
         $contact = smoke_http_get($base . '/contact.php');
@@ -756,6 +767,36 @@ function test_maintenance_mode_returns_503(): void
         }
         get_all_settings(true);
     }
+}
+
+function test_render_comment_body_spoiler_masking(): void
+{
+    require_once smoke_root() . '/includes/bootstrap_public.php';
+
+    // Flagged spoiler without ||...|| wraps full escaped body
+    $flagged = iro_render_comment_body("Ending <script>alert(1)</script>\nBaris 2", true);
+    assert_contains('<span class="spoiler" role="button" tabindex="0" aria-label="Tampilkan spoiler">', $flagged);
+    assert_contains('&lt;script&gt;alert(1)&lt;/script&gt;<br>', $flagged);
+    assert_false(strpos($flagged, '<script>') !== false, 'Must escape HTML in flagged spoiler');
+
+    // Flagged spoiler with unclosed || also wraps full body
+    $unclosed = iro_render_comment_body('Awal ||tidak ditutup', true);
+    assert_contains('<span class="spoiler" role="button" tabindex="0" aria-label="Tampilkan spoiler">Awal ||tidak ditutup</span>', $unclosed);
+
+    // Flagged spoiler with explicit ||...|| delegates to inline spoiler rendering
+    $inline = iro_render_comment_body('Depan ||inti spoiler|| belakang', true);
+    assert_contains('Depan <span class="spoiler"', $inline);
+    assert_contains('>inti spoiler</span> belakang', $inline);
+
+    // Non-flagged comment with ||...|| masks only inline spoiler
+    $inlineUnflagged = iro_render_comment_body('Teks ||rahasia|| biasa', false);
+    assert_contains('Teks <span class="spoiler"', $inlineUnflagged);
+    assert_contains('>rahasia</span> biasa', $inlineUnflagged);
+
+    // Normal comment has no spoiler wrapper
+    $plain = iro_render_comment_body('Komentar normal <b>aman</b>', false);
+    assert_false(strpos($plain, 'class="spoiler"') !== false);
+    assert_contains('&lt;b&gt;aman&lt;/b&gt;', $plain);
 }
 
 function test_gzip_asset_budget_after_public_templates(): void

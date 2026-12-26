@@ -185,6 +185,17 @@ function iro_render_spoilers(string $text): string
     return nl2br($withSpoilers, false);
 }
 
+function iro_render_comment_body(string $body, bool $hasSpoiler = false): string
+{
+    if ($hasSpoiler && preg_match('/\|\|[\s\S]+?\|\|/', $body) !== 1) {
+        return '<span class="spoiler" role="button" tabindex="0" aria-label="Tampilkan spoiler">'
+            . nl2br(e($body), false)
+            . '</span>';
+    }
+
+    return iro_render_spoilers($body);
+}
+
 function iro_redact_spoiler_snippet(string $text): string
 {
     $masked = preg_replace('/\|\|[\s\S]+?\|\|/', '[Spoiler]', $text);

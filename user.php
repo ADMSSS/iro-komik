@@ -156,7 +156,7 @@ if ($publicUsername !== '') {
                 Pada <?php echo e((string) $pc['target_type']); ?> #<?php echo (int) $pc['target_id']; ?>
                 &middot; <?php echo e(time_ago_id((string) $pc['created_at'])); ?>
               </div>
-              <p style="margin:0;"><?php echo iro_render_spoilers((string) $pc['body']); ?></p>
+              <p style="margin:0;"><?php echo iro_render_comment_body((string) $pc['body'], !empty($pc['has_spoiler'])); ?></p>
             </article>
           <?php endforeach; ?>
         <?php endif; ?>
@@ -307,6 +307,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
+            if ($newPassword !== '') {
+                regenerate_session_safely();
+                rotate_csrf_token();
+            }
+
             $_SESSION['user'] = sanitize_session_account(array_merge($iroCurrentUser, array(
                 'display_name' => $displayName,
                 'username' => $username,
@@ -344,10 +349,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $flash = iro_public_flash();
-$freshStmt = db()->prepare('SELECT id, username, display_name, email, avatar_path, banner_path, iro_xp, created_at FROM users WHERE id = :id LIMIT 1');
+$freshStmt = db()->prepare('SELECT id, username, display_name, email, status, avatar_path, banner_path, iro_xp, created_at FROM users WHERE id = :id LIMIT 1');
 $freshStmt->execute(array(':id' => $uid));
 $meRow = $freshStmt->fetch(PDO::FETCH_ASSOC);
-if ($meRow === false) {
+if ($meRow === false || (string) ($meRow['status'] ?? '') !== 'active') {
     logout_user_session();
     iro_redirect(base_url('user.php'));
 }

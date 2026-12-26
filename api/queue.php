@@ -2,63 +2,17 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/config/database.php';
-require_once dirname(__DIR__) . '/config/helpers.php';
-require_once dirname(__DIR__) . '/config/auth.php';
+require_once __DIR__ . '/_common.php';
 require_once dirname(__DIR__) . '/models/ChapterModel.php';
 require_once dirname(__DIR__) . '/models/UserLibraryModel.php';
 
-if (!function_exists('iro_api_result')) {
-    function iro_api_result(int $status, bool $ok, array $data = array(), string $error = ''): array
-    {
-        $payload = $ok
-            ? array('ok' => true, 'data' => $data)
-            : array('ok' => false, 'error' => $error);
-
-        return array('status' => $status, 'payload' => $payload);
-    }
-}
-
-if (!function_exists('iro_api_read_input')) {
-    function iro_api_read_input(string $method): array
-    {
-        if ($method === 'GET') {
-            return is_array($_GET) ? $_GET : array();
-        }
-
-        $input = is_array($_POST) ? $_POST : array();
-        $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
-        $rawBody = file_get_contents('php://input');
-        if (is_string($rawBody) && trim($rawBody) !== '') {
-            if (strpos($contentType, 'application/json') !== false || substr(ltrim($rawBody), 0, 1) === '{') {
-                $decoded = json_decode($rawBody, true);
-                if (is_array($decoded)) {
-                    $input = array_merge($input, $decoded);
-                }
-            }
-        }
-
-        return $input;
-    }
-}
-
-if (!function_exists('iro_api_extract_csrf')) {
-    function iro_api_extract_csrf(array $input): string
-    {
-        if (isset($input['_csrf']) && is_string($input['_csrf']) && $input['_csrf'] !== '') {
-            return $input['_csrf'];
-        }
-        if (isset($input['_csrf_token']) && is_string($input['_csrf_token']) && $input['_csrf_token'] !== '') {
-            return $input['_csrf_token'];
-        }
-        $header = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-
-        return is_string($header) ? trim($header) : '';
-    }
-}
-
 function iro_api_queue_handle(string $method, array $input): array
 {
+    $maintenance = iro_api_maintenance_guard();
+    if ($maintenance !== null) {
+        return $maintenance;
+    }
+
     $method = strtoupper(trim($method));
     if (!in_array($method, array('GET', 'POST'), true)) {
         return iro_api_result(405, false, array(), 'Metode HTTP tidak diizinkan.');

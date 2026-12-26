@@ -228,7 +228,20 @@ if ($detailId > 0) {
                 <?php echo iro_render_author_link((string) $cm['username'], (string) $cm['display_name']); ?>
                 <span class="muted" style="font-size:0.78rem;"><?php echo e(time_ago_id((string) $cm['created_at'])); ?></span>
               </div>
-              <p style="margin:8px 0 0;"><?php echo iro_render_spoilers((string) $cm['body']); ?></p>
+              <p style="margin:8px 0 0;"><?php echo iro_render_comment_body((string) $cm['body'], !empty($cm['has_spoiler'])); ?></p>
+              <?php if (!empty($cm['replies'])): ?>
+                <div class="comment-replies">
+                  <?php foreach ($cm['replies'] as $rep): ?>
+                    <article class="comment-card">
+                      <div style="display:flex;justify-content:space-between;gap:8px;">
+                        <?php echo iro_render_author_link((string) $rep['username'], (string) $rep['display_name']); ?>
+                        <span class="muted" style="font-size:0.76rem;"><?php echo e(time_ago_id((string) $rep['created_at'])); ?></span>
+                      </div>
+                      <p style="margin:6px 0 0;"><?php echo iro_render_comment_body((string) $rep['body'], !empty($rep['has_spoiler'])); ?></p>
+                    </article>
+                  <?php endforeach; ?>
+                </div>
+              <?php endif; ?>
             </article>
           <?php endforeach; ?>
         <?php endif; ?>

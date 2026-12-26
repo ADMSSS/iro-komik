@@ -6,8 +6,23 @@
   cfg.csrfToken = cfg.csrfToken || '';
 
   function url(path) {
+    var raw = String(path == null ? '' : path).trim();
+    if (!raw || /[\u0000-\u001F\u007F]/.test(raw)) return '';
+    if (raw === '#') return '#';
+    var lower = raw.toLowerCase();
+    if (
+      lower.indexOf('javascript:') === 0 ||
+      lower.indexOf('vbscript:') === 0 ||
+      lower.indexOf('data:') === 0 ||
+      raw.indexOf('//') === 0
+    ) {
+      return '';
+    }
+    if (/^https?:\/\//i.test(raw)) {
+      return /^https?:\/\/[^\/\s]+/i.test(raw) ? raw : '';
+    }
     var base = String(cfg.baseUrl || '').replace(/\/+$/, '');
-    var clean = String(path || '').replace(/^\/+/, '');
+    var clean = raw.replace(/^\/+/, '');
     return base ? base + '/' + clean : clean;
   }
 
@@ -147,7 +162,7 @@
       }
       list.innerHTML = items.map(function (it) {
         var thumb = it.thumbnail_path ? '<img class="notif-thumb" src="' + esc(url(it.thumbnail_path)) + '" alt="" loading="lazy">' : '<div class="notif-thumb"></div>';
-        return '<a class="notif-item' + (it.is_read ? '' : ' is-unread') + '" href="' + esc(url(it.link_url || '#')) + '"' +
+        return '<a class="notif-item' + (it.is_read ? '' : ' is-unread') + '" href="' + esc(url(it.link_url) || '#') + '"' +
           ' data-notif-id="' + esc(it.id) + '" data-notif-ann="' + (it.is_announcement ? '1' : '0') + '">' +
           thumb + '<div class="search-result-meta"><div class="search-result-title">' + esc(it.title) + '</div>' +
           '<div class="search-result-sub">' + esc(it.subtitle) + ' · ' + esc(it.time_ago || '') + '</div></div></a>';

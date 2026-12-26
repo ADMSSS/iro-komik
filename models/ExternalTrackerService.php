@@ -844,8 +844,16 @@ class ExternalTrackerService
     {
         $path = self::cachePath($provider, $externalId);
         $dir = dirname($path);
+        $cacheRoot = dirname($dir);
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
+        }
+        if (is_dir($cacheRoot) && is_writable($cacheRoot)) {
+            $htaccessPath = $cacheRoot . DIRECTORY_SEPARATOR . '.htaccess';
+            if (!is_file($htaccessPath)) {
+                $denyRules = "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n";
+                @file_put_contents($htaccessPath, $denyRules, LOCK_EX);
+            }
         }
         if (is_dir($dir) && is_writable($dir)) {
             $encoded = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

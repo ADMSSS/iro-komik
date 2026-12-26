@@ -2,30 +2,16 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/config/database.php';
-require_once dirname(__DIR__) . '/config/helpers.php';
+require_once __DIR__ . '/_common.php';
 require_once dirname(__DIR__) . '/models/ComicModel.php';
-
-if (!function_exists('iro_api_result')) {
-    function iro_api_result(int $status, bool $ok, array $data = array(), string $error = ''): array
-    {
-        $payload = $ok
-            ? array('ok' => true, 'data' => $data)
-            : array('ok' => false, 'error' => $error);
-
-        return array('status' => $status, 'payload' => $payload);
-    }
-}
-
-if (!function_exists('iro_api_read_input')) {
-    function iro_api_read_input(string $method): array
-    {
-        return $method === 'GET' && is_array($_GET) ? $_GET : array();
-    }
-}
 
 function iro_api_search_handle(string $method, array $input): array
 {
+    $maintenance = iro_api_maintenance_guard();
+    if ($maintenance !== null) {
+        return $maintenance;
+    }
+
     $method = strtoupper(trim($method));
     if ($method !== 'GET') {
         return iro_api_result(405, false, array(), 'Metode HTTP tidak diizinkan.');

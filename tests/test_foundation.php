@@ -275,94 +275,216 @@ function test_role_session_isolation_and_super_admin_gate(): void
     load_foundation_files();
     start_app_session();
     unset($_SESSION['user'], $_SESSION['admin']);
+    reset_auth_cache();
 
-    $regularUser = array(
-        'id' => 10,
-        'username' => 'reader_satu',
-        'display_name' => 'Pembaca Satu',
-        'email' => 'reader@example.com',
-        'password_hash' => 'secret-hash',
-        'role' => 'user',
-        'status' => 'active',
-        'avatar_path' => '',
-        'banner_path' => '',
-        'iro_xp' => 50,
-    );
-    $bannedUser = array_merge($regularUser, array('id' => 11, 'status' => 'banned'));
-    $adminUser = array(
-        'id' => 20,
-        'username' => 'mod_satu',
-        'display_name' => 'Admin Moderator',
-        'email' => 'admin@example.com',
-        'password_hash' => 'admin-hash',
-        'role' => 'admin',
-        'status' => 'active',
-    );
-    $bannedAdmin = array_merge($adminUser, array('id' => 21, 'status' => 'banned'));
-    $superAdmin = array(
-        'id' => 30,
-        'username' => 'super_iro',
-        'display_name' => 'Super Admin',
-        'email' => 'super@example.com',
-        'password_hash' => 'super-hash',
-        'role' => 'super_admin',
-        'status' => 'active',
-    );
+    $pdo = db();
+    $sfx = bin2hex(random_bytes(4));
+    $insertedIds = array();
 
-    assert_false(login_user_session($adminUser), 'login_user_session must reject admin role');
-    assert_false(login_user_session($superAdmin), 'login_user_session must reject super_admin role');
-    assert_false(login_user_session($bannedUser), 'login_user_session must reject banned user');
-    assert_false(login_user_session(array_merge($regularUser, array('id' => 0))), 'login_user_session must reject id <= 0');
-    assert_false(login_admin_session(array_merge($adminUser, array('id' => 0))), 'login_admin_session must reject id <= 0');
-    assert_null(current_user(), 'current_user must stay null after rejected logins');
+    $insertAccount = static function (string $prefix, string $role, string $status = 'active') use ($pdo, $sfx, &$insertedIds): array {
+        $username = 'fnd_' . $prefix . '_' . $sfx;
+        $email = $username . '@example.test';
+        $stmt = $pdo->prepare(
+            'INSERT INTO users (username, display_name, email, password_hash, role, status, iro_xp)
+             VALUES (:u, :d, :e, :p, :r, :s, 50)'
+        );
+        $stmt->execute(array(
+            ':u' => $username,
+            ':d' => 'Display ' . $prefix,
+            ':e' => $email,
+            ':p' => password_hash('TestPass123!', PASSWORD_DEFAULT),
+            ':r' => $role,
+            ':s' => $status,
+        ));
+        $id = (int) $pdo->lastInsertId();
+        $insertedIds[] = $id;
 
-    $_SESSION['user'] = array_merge($regularUser, array('id' => 0));
-    assert_null(current_user(), 'current_user must reject tampered id <= 0');
-    $_SESSION['admin'] = array_merge($adminUser, array('id' => 0));
-    assert_null(current_admin(), 'current_admin must reject tampered id <= 0');
+        return array(
+            'id' => $id,
+            'username' => $username,
+            'display_name' => 'Display ' . $prefix,
+            'email' => $email,
+            'password_hash' => 'secret-hash',
+            'role' => $role,
+            'status' => $status,
+            'avatar_path' => '',
+            'banner_path' => '',
+            'iro_xp' => 50,
+        );
+    };
+
+    try {
+        $regularUser = $insertAccount('reader', 'user', 'active');
+        $bannedUser = $insertAccount('banned_u', 'user', 'banned');
+        $adminUser = $insertAccount('mod', 'admin', 'active');
+        $bannedAdmin = $insertAccount('banned_a', 'admin', 'banned');
+        $superAdmin = $insertAccount('super', 'super_admin', 'active');
+
+        assert_false(login_user_session($adminUser), 'login_user_session must reject admin role');
+        assert_false(login_user_session($superAdmin), 'login_user_session must reject super_admin role');
+        assert_false(login_user_session($bannedUser), 'login_user_session must reject banned user');
+        assert_false(login_user_session(array_merge($regularUser, array('id' => 0))), 'login_user_session must reject id <= 0');
+        assert_false(login_admin_session(array_merge($adminUser, array('id' => 0))), 'login_admin_session must reject id <= 0');
+        assert_null(current_user(), 'current_user must stay null after rejected logins');
+
+        $_SESSION['user'] = array_merge($regularUser, array('id' => 0));
+        assert_null(current_user(), 'current_user must reject tampered id <= 0');
+        $_SESSION['admin'] = array_merge($adminUser, array('id' => 0));
+        assert_null(current_admin(), 'current_admin must reject tampered id <= 0');
+        unset($_SESSION['user'], $_SESSION['admin']);
+
+        $csrfBeforeUserLogin = csrf_token();
+        assert_true(login_user_session($regularUser), 'login_user_session must accept active user');
+        $csrfAfterUserLogin = csrf_token();
+        assert_true($csrfAfterUserLogin !== $csrfBeforeUserLogin, 'login_user_session must rotate CSRF token');
+
+        $curUser = current_user();
+        assert_not_null($curUser);
+        assert_same($regularUser['username'], $curUser['username']);
+        assert_false(array_key_exists('password_hash', $curUser), 'Session user must omit password_hash');
+        assert_null(current_admin(), 'User login must not populate admin session');
+
+        assert_false(login_admin_session($regularUser), 'login_admin_session must reject regular user');
+        assert_false(login_admin_session($bannedAdmin), 'login_admin_session must reject banned admin');
+        assert_not_null(current_user(), 'Rejected admin login must not erase user session');
+
+        $csrfBeforeAdminLogin = csrf_token();
+        assert_true(login_admin_session($adminUser), 'login_admin_session must accept active admin');
+        $csrfAfterAdminLogin = csrf_token();
+        assert_true($csrfAfterAdminLogin !== $csrfBeforeAdminLogin, 'login_admin_session must rotate CSRF token');
+
+        $curAdmin = current_admin();
+        assert_not_null($curAdmin);
+        assert_same('admin', $curAdmin['role']);
+        assert_false(array_key_exists('password_hash', $curAdmin), 'Session admin must omit password_hash');
+
+        $csrfBeforeUserLogout = csrf_token();
+        logout_user_session();
+        assert_true(csrf_token() !== $csrfBeforeUserLogout, 'logout_user_session must rotate CSRF token');
+        assert_null(current_user(), 'Admin session must never bleed into current_user()');
+        assert_not_null(current_admin(), 'logout_user_session must preserve admin session');
+
+        assert_false(can_access_admin(null, false));
+        assert_false(can_access_admin($regularUser, false));
+        assert_false(can_access_admin($bannedAdmin, false));
+        assert_true(can_access_admin($adminUser, false));
+        assert_false(can_access_admin($adminUser, true), 'Admin must be denied super_admin gate');
+        assert_true(can_access_admin($superAdmin, true), 'Super admin must pass super_admin gate');
+
+        assert_not_null(check_admin_access(false), 'Admin passes non-super check');
+        assert_null(check_admin_access(true), 'Admin fails super-only check');
+
+        assert_true(login_admin_session($superAdmin), 'login_admin_session must accept active super_admin');
+        assert_not_null(check_admin_access(true), 'Super admin passes super-only check');
+
+        assert_true(login_user_session($regularUser));
+        $csrfBeforeAdminLogout = csrf_token();
+        logout_admin_session();
+        assert_true(csrf_token() !== $csrfBeforeAdminLogout, 'logout_admin_session must rotate CSRF token');
+        assert_null(current_admin(), 'logout_admin_session must clear admin session');
+        assert_not_null(current_user(), 'logout_admin_session must preserve user session');
+
+        logout_user_session();
+        assert_null(current_user());
+    } finally {
+        unset($_SESSION['user'], $_SESSION['admin']);
+        reset_auth_cache();
+        foreach ($insertedIds as $uid) {
+            $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(array(':id' => $uid));
+        }
+    }
+}
+
+function test_banned_session_revocation(): void
+{
+    load_foundation_files();
+    start_app_session();
     unset($_SESSION['user'], $_SESSION['admin']);
+    reset_auth_cache();
 
-    assert_true(login_user_session($regularUser), 'login_user_session must accept active user');
-    $curUser = current_user();
-    assert_not_null($curUser);
-    assert_same('reader_satu', $curUser['username']);
-    assert_false(array_key_exists('password_hash', $curUser), 'Session user must omit password_hash');
-    assert_null(current_admin(), 'User login must not populate admin session');
+    $pdo = db();
+    $sfx = bin2hex(random_bytes(4));
+    $ids = array();
 
-    assert_false(login_admin_session($regularUser), 'login_admin_session must reject regular user');
-    assert_false(login_admin_session($bannedAdmin), 'login_admin_session must reject banned admin');
-    assert_not_null(current_user(), 'Rejected admin login must not erase user session');
+    try {
+        $ins = $pdo->prepare(
+            'INSERT INTO users (username, display_name, email, password_hash, role, status, iro_xp)
+             VALUES (:u, :d, :e, :p, :r, \'active\', 0)'
+        );
+        $ins->execute(array(
+            ':u' => 'rev_u_' . $sfx,
+            ':d' => 'Revoke User',
+            ':e' => 'rev_u_' . $sfx . '@example.test',
+            ':p' => password_hash('RevPass123!', PASSWORD_DEFAULT),
+            ':r' => 'user',
+        ));
+        $userId = (int) $pdo->lastInsertId();
+        $ids[] = $userId;
 
-    assert_true(login_admin_session($adminUser), 'login_admin_session must accept active admin');
-    $curAdmin = current_admin();
-    assert_not_null($curAdmin);
-    assert_same('admin', $curAdmin['role']);
-    assert_false(array_key_exists('password_hash', $curAdmin), 'Session admin must omit password_hash');
+        $ins->execute(array(
+            ':u' => 'rev_a_' . $sfx,
+            ':d' => 'Revoke Admin',
+            ':e' => 'rev_a_' . $sfx . '@example.test',
+            ':p' => password_hash('RevPass123!', PASSWORD_DEFAULT),
+            ':r' => 'super_admin',
+        ));
+        $adminId = (int) $pdo->lastInsertId();
+        $ids[] = $adminId;
 
-    logout_user_session();
-    assert_null(current_user(), 'Admin session must never bleed into current_user()');
-    assert_not_null(current_admin(), 'logout_user_session must preserve admin session');
+        assert_true(login_user_session(array(
+            'id' => $userId,
+            'username' => 'rev_u_' . $sfx,
+            'display_name' => 'Revoke User',
+            'email' => 'rev_u_' . $sfx . '@example.test',
+            'role' => 'user',
+            'status' => 'active',
+        )));
+        assert_true(login_admin_session(array(
+            'id' => $adminId,
+            'username' => 'rev_a_' . $sfx,
+            'display_name' => 'Revoke Admin',
+            'email' => 'rev_a_' . $sfx . '@example.test',
+            'role' => 'super_admin',
+            'status' => 'active',
+        )));
+        assert_not_null(current_user(), 'Active user session must be valid before ban');
+        assert_not_null(current_admin(), 'Active admin session must be valid before ban');
 
-    assert_false(can_access_admin(null, false));
-    assert_false(can_access_admin($regularUser, false));
-    assert_false(can_access_admin($bannedAdmin, false));
-    assert_true(can_access_admin($adminUser, false));
-    assert_false(can_access_admin($adminUser, true), 'Admin must be denied super_admin gate');
-    assert_true(can_access_admin($superAdmin, true), 'Super admin must pass super_admin gate');
+        // Ban user -> next request (fresh auth cache) must immediately revoke $_SESSION['user']
+        $pdo->prepare("UPDATE users SET status = 'banned' WHERE id = :id")->execute(array(':id' => $userId));
+        reset_auth_cache();
+        assert_null(current_user(), 'Banning user must immediately invalidate current_user()');
+        assert_false(isset($_SESSION['user']), 'Invalidated user session must unset $_SESSION[user]');
+        assert_not_null(current_admin(), 'Banning user must not affect active admin session');
 
-    assert_not_null(check_admin_access(false), 'Admin passes non-super check');
-    assert_null(check_admin_access(true), 'Admin fails super-only check');
+        // Ban admin -> must immediately revoke $_SESSION['admin']
+        $pdo->prepare("UPDATE users SET status = 'banned' WHERE id = :id")->execute(array(':id' => $adminId));
+        reset_auth_cache();
+        assert_null(current_admin(), 'Banning admin must immediately invalidate current_admin()');
+        assert_false(isset($_SESSION['admin']), 'Invalidated admin session must unset $_SESSION[admin]');
 
-    assert_true(login_admin_session($superAdmin), 'login_admin_session must accept active super_admin');
-    assert_not_null(check_admin_access(true), 'Super admin passes super-only check');
-
-    assert_true(login_user_session($regularUser));
-    logout_admin_session();
-    assert_null(current_admin(), 'logout_admin_session must clear admin session');
-    assert_not_null(current_user(), 'logout_admin_session must preserve user session');
-
-    logout_user_session();
-    assert_null(current_user());
+        // Reactivate admin, log in as super_admin, then demote role in DB -> must invalidate stale super_admin session
+        $pdo->prepare("UPDATE users SET status = 'active' WHERE id = :id")->execute(array(':id' => $adminId));
+        assert_true(login_admin_session(array(
+            'id' => $adminId,
+            'username' => 'rev_a_' . $sfx,
+            'display_name' => 'Revoke Admin',
+            'email' => 'rev_a_' . $sfx . '@example.test',
+            'role' => 'super_admin',
+            'status' => 'active',
+        )));
+        assert_not_null(current_admin());
+        $pdo->prepare("UPDATE users SET role = 'admin' WHERE id = :id")->execute(array(':id' => $adminId));
+        reset_auth_cache();
+        assert_null(current_admin(), 'Demoting super_admin role in DB must invalidate stale super_admin session');
+        assert_false(isset($_SESSION['admin']), 'Demoted admin session must unset $_SESSION[admin]');
+    } finally {
+        unset($_SESSION['user'], $_SESSION['admin']);
+        reset_auth_cache();
+        foreach ($ids as $uid) {
+            $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(array(':id' => $uid));
+        }
+    }
 }
 
 function test_schema_tables_constraints_and_settings(): void

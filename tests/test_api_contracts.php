@@ -37,6 +37,7 @@ function api_test_reset_session(): void
     start_app_session();
     $_SESSION = array();
     unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+    reset_auth_cache();
 }
 
 function api_test_make_csrf(): string
@@ -189,6 +190,55 @@ function test_api_files_php7_constraints(): void
         if ($rtPos !== false) {
             assert_true($pdoPos < $rtPos, basename($file) . ' must catch PDOException before RuntimeException');
         }
+    }
+
+    $commonSrc = file_get_contents($root . '/api/_common.php');
+    assert_true(is_string($commonSrc), 'Missing api/_common.php');
+    assert_same(0, strpos($commonSrc, '<?php'), 'api/_common.php must start with <?php');
+    assert_false(strpos($commonSrc, '?' . '>') !== false, 'api/_common.php must omit closing PHP tag');
+}
+
+function test_api_maintenance_mode_returns_503(): void
+{
+    api_test_load_all();
+    api_test_reset_session();
+
+    $pdo = db();
+    $prev = $pdo->query("SELECT setting_value FROM site_settings WHERE setting_key = 'maintenance_mode' LIMIT 1")->fetchColumn();
+
+    try {
+        $pdo->prepare(
+            "INSERT INTO site_settings (setting_key, setting_value) VALUES ('maintenance_mode', '1')
+             ON DUPLICATE KEY UPDATE setting_value = '1'"
+        )->execute();
+        get_all_settings(true);
+
+        $expectedMsg = 'Situs sedang dalam pemeliharaan. Silakan coba lagi nanti.';
+        $checks = array(
+            'auth' => iro_api_auth_handle('GET', array('action' => 'me')),
+            'search' => iro_api_search_handle('GET', array('q' => 'komik')),
+            'library' => iro_api_library_handle('POST', array('action' => 'share', 'comic_id' => 1)),
+            'queue' => iro_api_queue_handle('GET', array()),
+            'comic_tabs' => iro_api_comic_tabs_handle('GET', array('tab' => 'chapters', 'comic_id' => 1)),
+            'collections' => iro_api_collections_handle('GET', array('id' => 1)),
+            'community' => iro_api_community_handle('POST', array('action' => 'vote_post')),
+            'notifications' => iro_api_notifications_handle('GET', array()),
+            'report' => iro_api_report_handle('POST', array('comic_id' => 1)),
+        );
+
+        foreach ($checks as $name => $res) {
+            assert_same(503, $res['status'], 'API ' . $name . ' must return HTTP 503 during maintenance');
+            assert_false($res['payload']['ok'], 'API ' . $name . ' payload ok must be false during maintenance');
+            assert_same($expectedMsg, (string) ($res['payload']['error'] ?? ''), 'API ' . $name . ' must return maintenance message');
+        }
+    } finally {
+        if ($prev === false) {
+            $pdo->prepare("DELETE FROM site_settings WHERE setting_key = 'maintenance_mode'")->execute();
+        } else {
+            $pdo->prepare("UPDATE site_settings SET setting_value = :v WHERE setting_key = 'maintenance_mode'")
+                ->execute(array(':v' => (string) $prev));
+        }
+        get_all_settings(true);
     }
 }
 
