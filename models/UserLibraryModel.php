@@ -329,7 +329,7 @@ class UserLibraryModel
         $avgRating = 0.0;
 
         try {
-            $comicStmt = $pdo->prepare('SELECT id FROM comics WHERE id = :cid LIMIT 1');
+            $comicStmt = $pdo->prepare('SELECT id FROM comics WHERE id = :cid LIMIT 1 FOR UPDATE');
             $comicStmt->bindValue(':cid', $comicId, PDO::PARAM_INT);
             $comicStmt->execute();
             if ($comicStmt->fetchColumn() === false) {
@@ -444,6 +444,16 @@ class UserLibraryModel
         $isFirstRead = false;
 
         try {
+            $userStmt = $pdo->prepare('SELECT id FROM users WHERE id = :uid FOR UPDATE');
+            $userStmt->bindValue(':uid', $userId, PDO::PARAM_INT);
+            $userStmt->execute();
+            if ($userStmt->fetchColumn() === false) {
+                if ($startedTx) {
+                    $pdo->rollBack();
+                }
+                return;
+            }
+
             $chStmt = $pdo->prepare(
                 'SELECT id FROM chapters WHERE id = :chid AND comic_id = :cid LIMIT 1'
             );

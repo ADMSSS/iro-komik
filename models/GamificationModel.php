@@ -207,7 +207,13 @@ class GamificationModel
         $bookmarks = self::scalarCount($pdo, 'SELECT COUNT(*) FROM user_follows WHERE user_id = :uid', $userId);
         $reviews = self::scalarCount($pdo, 'SELECT COUNT(*) FROM reviews WHERE user_id = :uid', $userId);
         $posts = self::scalarCount($pdo, 'SELECT COUNT(*) FROM community_posts WHERE user_id = :uid', $userId);
-        $comments = self::scalarCount($pdo, 'SELECT COUNT(*) FROM comments WHERE user_id = :uid', $userId);
+        $comments = self::scalarCount(
+            $pdo,
+            'SELECT COUNT(*) FROM comments'
+            . ' LEFT JOIN collections col ON comments.target_type = \'collection\' AND col.id = comments.target_id'
+            . ' WHERE comments.user_id = :uid AND (comments.target_type <> \'collection\' OR col.is_public = 1)',
+            $userId
+        );
         $chaptersRead = self::scalarCount($pdo, 'SELECT COUNT(*) FROM reading_history WHERE user_id = :uid', $userId);
         $manhwaBookmarks = self::scalarCount(
             $pdo,
@@ -335,11 +341,12 @@ class GamificationModel
     private static function fetchPublicComments(PDO $pdo, int $userId, int $limit = 30): array
     {
         $stmt = $pdo->prepare(
-            'SELECT id, target_type, target_id, parent_id, body,
-                    has_spoiler, likes_count, dislikes_count, created_at
+            'SELECT comments.id, comments.target_type, comments.target_id, comments.parent_id, comments.body,
+                    comments.has_spoiler, comments.likes_count, comments.dislikes_count, comments.created_at
              FROM comments
-             WHERE user_id = :uid
-             ORDER BY created_at DESC, id DESC
+             LEFT JOIN collections col ON comments.target_type = \'collection\' AND col.id = comments.target_id
+             WHERE comments.user_id = :uid AND (comments.target_type <> \'collection\' OR col.is_public = 1)
+             ORDER BY comments.created_at DESC, comments.id DESC
              LIMIT :limit'
         );
         $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);

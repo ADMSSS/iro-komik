@@ -705,6 +705,16 @@ function test_gamification_ranks_titles_and_public_profile_privacy(): void
         UserLibraryModel::saveNote($u1, $manhwa1, $secretNote);
         $pdo->prepare('INSERT INTO collections (user_id, title, is_public) VALUES (:u, :t, 0)')
             ->execute(array(':u' => $u1, ':t' => $secretCollection));
+        $privateCollectionId = (int) $pdo->lastInsertId();
+        $secretPrivateCollectionComment = 'SECRET_PRIVATE_COLLECTION_COMMENT_666';
+        $pdo->prepare('INSERT INTO comments (user_id, target_type, target_id, body) VALUES (:u, :tt, :tid, :b)')
+            ->execute(array(':u' => $u1, ':tt' => 'collection', ':tid' => $privateCollectionId, ':b' => $secretPrivateCollectionComment));
+        $pdo->prepare('INSERT INTO collections (user_id, title, is_public) VALUES (:u, :t, 1)')
+            ->execute(array(':u' => $u1, ':t' => 'PUBLIC_COLLECTION_OK'));
+        $publicCollectionId = (int) $pdo->lastInsertId();
+        $publicCollectionComment = 'PUBLIC_COLLECTION_COMMENT_VISIBLE';
+        $pdo->prepare('INSERT INTO comments (user_id, target_type, target_id, body) VALUES (:u, :tt, :tid, :b)')
+            ->execute(array(':u' => $u1, ':tt' => 'collection', ':tid' => $publicCollectionId, ':b' => $publicCollectionComment));
         $pdo->prepare('INSERT INTO notifications (user_id, type, title) VALUES (:u, :ty, :t)')
             ->execute(array(':u' => $u1, ':ty' => 'comic', ':t' => $secretNotif));
         $qCh = (int) $pdo->query('SELECT id FROM chapters WHERE comic_id = ' . $manhwa1 . ' ORDER BY chapter_number ASC LIMIT 1')->fetchColumn();
@@ -750,12 +760,12 @@ function test_gamification_ranks_titles_and_public_profile_privacy(): void
         assert_same(100, $profile['stats']['history_count']);
         assert_same(5, $profile['stats']['bookmark_count']);
         assert_same(1, $profile['stats']['review_count']);
-        assert_same(5, $profile['stats']['comment_count']);
+        assert_same(6, $profile['stats']['comment_count']);
         assert_same('Tinta', $profile['rank_info']['rank_name']);
         assert_same(7, count($profile['titles']));
         assert_same(5, count($profile['bookmarks']));
         assert_same(1, count($profile['posts']));
-        assert_same(5, count($profile['comments']));
+        assert_same(6, count($profile['comments']));
 
         // Privacy assertions: zero forbidden keys or secret values anywhere in profile
         $allKeys = lib_test_collect_keys($profile);
@@ -779,6 +789,8 @@ function test_gamification_ranks_titles_and_public_profile_privacy(): void
         assert_false(strpos($json, $secretHash) !== false, 'Public profile leaked password_hash');
         assert_false(strpos($json, $secretNote) !== false, 'Public profile leaked My Note');
         assert_false(strpos($json, $secretCollection) !== false, 'Public profile leaked private collection');
+        assert_false(strpos($json, $secretPrivateCollectionComment) !== false, 'Public profile leaked private collection comment');
+        assert_true(strpos($json, $publicCollectionComment) !== false, 'Public profile must retain public collection comment');
         assert_false(strpos($json, $secretNotif) !== false, 'Public profile leaked notification');
     } finally {
         lib_test_reset_db();
