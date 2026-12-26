@@ -183,6 +183,11 @@ function test_all_php_files_lint_and_php74_compliance(): void
                     preg_match('/<script\b[^>]*\blanguage\s*=\s*["\']?php\b/i', $text),
                     'Forbidden <script language="php"> tag in ' . $rel
                 );
+                assert_same(
+                    0,
+                    preg_match('/<\?(?!php\b|=|xml\b)/i', $text),
+                    'Forbidden short open tag in ' . $rel
+                );
             }
         }
 

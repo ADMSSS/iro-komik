@@ -54,9 +54,9 @@ VOLUME ["/var/www/html/uploads"]
 
 EXPOSE 80
 
-# Buat config/env.php dari environment variables jika belum tersedia, lalu jalankan Apache
+# Buat ulang config/env.php jika belum ada atau saat IRO_DB_HOST diset agar env container selalu menang
 CMD ["sh", "-c", "\
-if [ ! -f /var/www/html/config/env.php ]; then \
+if [ ! -f /var/www/html/config/env.php ] || [ -n \"${IRO_DB_HOST:-}\" ]; then \
   php -r '\
     $cfg = array(\
       \"db_host\" => getenv(\"IRO_DB_HOST\") ?: \"db\",\

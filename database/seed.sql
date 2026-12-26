@@ -417,7 +417,7 @@ INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, publishe
 INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (4, 1, 3.00, 'Simpang Jalan', 123, DATE_SUB(NOW(), INTERVAL 110 HOUR), 1);
 INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (5, 1, 4.00, 'Ujian Malam', 116, DATE_SUB(NOW(), INTERVAL 74 HOUR), 1);
 INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (6, 1, 5.00, 'Janji di Ujung Langit', 109, DATE_SUB(NOW(), INTERVAL 38 HOUR), 1);
-INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (7, 1, 6.00, 'Awal Langkah', 102, DATE_SUB(NOW(), INTERVAL 2 HOUR), 1);
+INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (7, 1, 6.00, 'Cahaya Segel Pertama', 102, DATE_SUB(NOW(), INTERVAL 2 HOUR), 1);
 INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (8, 2, 1.00, 'Awal Langkah', 134, DATE_SUB(NOW(), INTERVAL 153 HOUR), 2);
 INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (9, 2, 2.00, 'Jejak Pertama', 127, DATE_SUB(NOW(), INTERVAL 117 HOUR), 2);
 INSERT INTO chapters (id, comic_id, chapter_number, title, views_count, published_at, created_by) VALUES (10, 2, 3.00, 'Rahasia Terbuka', 120, DATE_SUB(NOW(), INTERVAL 81 HOUR), 2);
