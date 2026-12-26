@@ -63,7 +63,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST') {
             );
         } else {
             $files = isset($_FILES['page_files']) && is_array($_FILES['page_files']) ? $_FILES['page_files'] : array();
-            $chapterId = ChapterModel::createFromUploadedFiles($comicId, $chapterNum, $title, $files, (int) $admin['id'], true);
+            $chapterId = ChapterModel::createFromUploadedFiles($comicId, $chapterNum, $title, $files, (int) $admin['id'], true, true);
         }
 
         $notified = NotificationModel::notifyChapterPublished(

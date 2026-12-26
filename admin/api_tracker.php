@@ -27,7 +27,8 @@ function iro_admin_api_tracker_handle(string $method, array $input, ?callable $h
     $headerCsrf = isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])
         ? $_SERVER['HTTP_X_CSRF_TOKEN']
         : '';
-    $token = $headerCsrf !== '' ? $headerCsrf : (string) ($input['_csrf'] ?? '');
+    $inputCsrf = isset($input['_csrf']) && is_string($input['_csrf']) ? $input['_csrf'] : '';
+    $token = $headerCsrf !== '' ? $headerCsrf : $inputCsrf;
     if (!verify_csrf($token)) {
         return array(
             'status' => 403,

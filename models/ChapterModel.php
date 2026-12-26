@@ -216,7 +216,8 @@ class ChapterModel
         string $title,
         array $files,
         int $adminId,
-        bool $requireUploadedFile = true
+        bool $requireUploadedFile = true,
+        bool $preserveOrder = false
     ): int {
         $normalizedNum = self::validateChapterMetadata($comicId, $chapterNum);
         $cleanTitle = self::normalizeChapterTitle($title);
@@ -240,13 +241,15 @@ class ChapterModel
             );
         }
 
-        usort($validated, static function (array $a, array $b): int {
-            $cmp = strnatcasecmp($a['name'], $b['name']);
-            if ($cmp !== 0) {
-                return $cmp;
-            }
-            return $a['index'] <=> $b['index'];
-        });
+        if (!$preserveOrder) {
+            usort($validated, static function (array $a, array $b): int {
+                $cmp = strnatcasecmp($a['name'], $b['name']);
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                return $a['index'] <=> $b['index'];
+            });
+        }
 
         $paths = self::buildChapterStoragePaths($comicId, $normalizedNum);
         $pdo = db();

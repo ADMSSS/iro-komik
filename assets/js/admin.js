@@ -107,14 +107,17 @@
     }
 
     function addFiles(list) {
+      var wasEmpty = files.length === 0;
       Array.prototype.slice.call(list || []).forEach(function (f) {
         if (/image\/(jpeg|png|webp)/.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name)) {
           files.push(f);
         }
       });
-      files.sort(function (a, b) {
-        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-      });
+      if (wasEmpty) {
+        files.sort(function (a, b) {
+          return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+        });
+      }
       syncInput();
       render();
     }
@@ -164,8 +167,10 @@
     Object.keys(fieldMap).forEach(function (key) {
       var el = qs(fieldMap[key]);
       if (!el || data[key] === undefined || data[key] === null || String(data[key]).trim() === '') return;
-      if (overwrite || String(el.value || '').trim() === '') {
+      var isPristine = el.getAttribute('data-pristine') === '1';
+      if (overwrite || isPristine || String(el.value || '').trim() === '') {
         el.value = String(data[key]);
+        if (isPristine) el.removeAttribute('data-pristine');
       }
     });
     if (data.provider && data.external_id) {
@@ -187,6 +192,9 @@
   function initTrackerPanel() {
     var panel = qs('#trackerPanel');
     if (!panel) return;
+    qsa('select[data-pristine]').forEach(function (sel) {
+      sel.addEventListener('change', function () { sel.removeAttribute('data-pristine'); });
+    });
     var endpoint = panel.getAttribute('data-endpoint') || 'api_tracker.php';
     var csrf = panel.getAttribute('data-csrf') || '';
     var provEl = qs('#trackerProvider', panel);

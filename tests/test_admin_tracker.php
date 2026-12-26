@@ -549,10 +549,24 @@ function test_admin_rbac_and_super_admin_controls(): void
         assert_same($comicIds[0], (int) $heroRows[0]['id']);
         assert_same($comicIds[9], (int) $heroRows[9]['id']);
 
+        // Fix #1: Editing a featured comic without hero fields must preserve is_featured_hero and hero_order
+        AdminSystemModel::saveComic(array(
+            'title' => 'Hero Komik Revisi ' . $sfx,
+            'type' => 'manhwa',
+            'status' => 'releasing',
+            'content_rating' => 'safe',
+        ), $admin['id'], $comicIds[2]);
+        $heroCheck = $pdo->query('SELECT is_featured_hero, hero_order FROM comics WHERE id = ' . $comicIds[2])->fetch(PDO::FETCH_ASSOC);
+        assert_same(1, (int) $heroCheck['is_featured_hero'], 'saveComic update must preserve is_featured_hero');
+        assert_same(3, (int) $heroCheck['hero_order'], 'saveComic update must preserve hero_order');
+
         // Create Admin & listUsersAndStaff without password_hash
         $newAdminId = AdminSystemModel::createAdminAccount($super, 'staff_' . $sfx, 'Staf Baru', 'staff_' . $sfx . '@example.test', 'StaffPass123!');
         $userIds[] = $newAdminId;
         assert_true($newAdminId > 0);
+        assert_throws(InvalidArgumentException::class, static function () use ($super, $sfx): void {
+            AdminSystemModel::createAdminAccount($super, 'staff_' . $sfx, 'Dup', 'dup_' . $sfx . '@example.test', 'StaffPass123!');
+        }, 'Duplicate admin username must throw InvalidArgumentException');
         $staffRow = $pdo->query('SELECT role, status, password_hash FROM users WHERE id = ' . $newAdminId)->fetch(PDO::FETCH_ASSOC);
         assert_same('admin', (string) $staffRow['role']);
         assert_same('active', (string) $staffRow['status']);
@@ -1014,5 +1028,157 @@ function test_admin_http_auth_and_super_admin_gates(): void
         $pdo->prepare('DELETE FROM community_posts WHERE id = :id')->execute(array(':id' => $annId));
         $pdo->prepare('DELETE FROM users WHERE id IN (:u1, :u2, :u3)')
             ->execute(array(':u1' => $user['id'], ':u2' => $admin['id'], ':u3' => $super['id']));
+    }
+}
+
+function test_admin_api_tracker_endpoint_and_chapter_preserve_order(): void
+{
+    admin_test_load_models();
+    $root = admin_test_root();
+    require_once $root . '/admin/api_tracker.php';
+
+    $pdo = db();
+    $sfx = bin2hex(random_bytes(4));
+    $admin = admin_test_create_account('apitrk_' . $sfx, 'admin');
+    $comicId = 0;
+    $tmpFiles = array();
+
+    try {
+        start_app_session();
+        $_SESSION = array();
+        unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+
+        // 405 on GET
+        $getRes = iro_admin_api_tracker_handle('GET', array('action' => 'search', 'query' => 'Solo'));
+        assert_same(405, $getRes['status'], 'GET on api_tracker.php must return 405');
+
+        // 401 when unauthenticated
+        $unauth = iro_admin_api_tracker_handle('POST', array('action' => 'search', 'query' => 'Solo'));
+        assert_same(401, $unauth['status'], 'Unauthenticated POST on api_tracker.php must return 401');
+
+        // Authenticate as admin
+        login_admin_session($admin);
+        $csrf = csrf_token();
+
+        // 403 on invalid / non-string CSRF
+        $badCsrf = iro_admin_api_tracker_handle('POST', array('action' => 'search', 'query' => 'Solo', '_csrf' => array('bad')));
+        assert_same(403, $badCsrf['status'], 'Non-string/invalid CSRF must return 403');
+
+        // 400 on unknown action
+        $badAction = iro_admin_api_tracker_handle('POST', array('action' => 'bogus', '_csrf' => $csrf));
+        assert_same(400, $badAction['status'], 'Unknown action must return 400');
+
+        // 502 on upstream HTTP 500
+        $errFetcher = static function (string $url, array $opts): array {
+            return array('status' => 500, 'body' => 'Error', 'error' => '');
+        };
+        $failRes = iro_admin_api_tracker_handle('POST', array(
+            'action' => 'fetch',
+            'provider' => 'anilist',
+            'id_or_url' => '105398',
+            '_csrf' => $csrf,
+        ), $errFetcher);
+        assert_same(502, $failRes['status'], 'Upstream failure must return 502');
+        assert_false($failRes['payload']['ok']);
+
+        // 200 on valid search & fetch
+        $okSearchFetcher = static function (string $url, array $opts): array {
+            return array(
+                'status' => 200,
+                'body' => (string) json_encode(array(
+                    'data' => array(
+                        'Page' => array(
+                            'media' => array(
+                                array(
+                                    'id' => 105398,
+                                    'siteUrl' => 'https://anilist.co/manga/105398',
+                                    'title' => array('english' => 'Solo Leveling', 'romaji' => 'Na Honjaman Level Up'),
+                                    'countryOfOrigin' => 'KR',
+                                    'status' => 'FINISHED',
+                                    'startDate' => array('year' => 2018),
+                                    'averageScore' => 86,
+                                    'genres' => array('Action'),
+                                    'coverImage' => array('large' => 'https://s4.anilist.co/cover.jpg'),
+                                ),
+                            ),
+                        ),
+                    ),
+                )),
+                'error' => '',
+            );
+        };
+        $okSearch = iro_admin_api_tracker_handle('POST', array(
+            'action' => 'search',
+            'provider' => 'anilist',
+            'query' => 'Solo Leveling',
+            '_csrf' => $csrf,
+        ), $okSearchFetcher);
+        assert_same(200, $okSearch['status'], 'Valid search POST must return 200');
+        assert_true($okSearch['payload']['ok']);
+        assert_same(1, count($okSearch['payload']['data']['items']));
+        assert_same('Solo Leveling', $okSearch['payload']['data']['items'][0]['title']);
+
+        // Fix #2: ChapterModel::createFromUploadedFiles(..., preserveOrder: true) keeps custom dragged order
+        $comicId = AdminSystemModel::saveComic(array(
+            'title' => 'Order Test Comic ' . $sfx,
+            'type' => 'manga',
+            'status' => 'releasing',
+            'content_rating' => 'safe',
+        ), $admin['id']);
+
+        $basePng = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            true
+        );
+        assert_true(is_string($basePng));
+        $blobs = array(
+            'page-10.png' => $basePng . str_repeat('A', 10),
+            'page-2.png' => $basePng . str_repeat('B', 20),
+            'page-1.png' => $basePng . str_repeat('C', 30),
+        );
+        $files = array();
+        foreach ($blobs as $name => $bytes) {
+            $tmp = tempnam(sys_get_temp_dir(), 'iro_ord_');
+            assert_true($tmp !== false);
+            file_put_contents($tmp, $bytes);
+            $tmpFiles[] = $tmp;
+            $files[] = array(
+                'name' => $name,
+                'tmp_name' => $tmp,
+                'size' => strlen($bytes),
+                'error' => UPLOAD_ERR_OK,
+            );
+        }
+
+        $chId = ChapterModel::createFromUploadedFiles($comicId, 1.0, 'Custom Order', $files, $admin['id'], false, true);
+        $ch = ChapterModel::getChapterWithPages($chId);
+        assert_not_null($ch);
+        assert_same(3, count($ch['pages']));
+        assert_same(strlen($blobs['page-10.png']), filesize($root . '/' . $ch['pages'][0]['image_path']), 'Page 1 must be page-10.png when preserveOrder=true');
+        assert_same(strlen($blobs['page-2.png']), filesize($root . '/' . $ch['pages'][1]['image_path']), 'Page 2 must be page-2.png when preserveOrder=true');
+        assert_same(strlen($blobs['page-1.png']), filesize($root . '/' . $ch['pages'][2]['image_path']), 'Page 3 must be page-1.png when preserveOrder=true');
+
+        // Default preserveOrder=false still sorts naturally (page-1, page-2, page-10)
+        $chIdNat = ChapterModel::createFromUploadedFiles($comicId, 2.0, 'Natural Order', $files, $admin['id'], false, false);
+        $chNat = ChapterModel::getChapterWithPages($chIdNat);
+        assert_not_null($chNat);
+        assert_same(strlen($blobs['page-1.png']), filesize($root . '/' . $chNat['pages'][0]['image_path']), 'Page 1 must be page-1.png when preserveOrder=false');
+        assert_same(strlen($blobs['page-10.png']), filesize($root . '/' . $chNat['pages'][2]['image_path']), 'Page 3 must be page-10.png when preserveOrder=false');
+
+        ChapterModel::deleteChapter($chId);
+        ChapterModel::deleteChapter($chIdNat);
+        AdminSystemModel::deleteComic($comicId);
+        $comicId = 0;
+    } finally {
+        $_SESSION = array();
+        foreach ($tmpFiles as $tf) {
+            if (is_file($tf)) {
+                @unlink($tf);
+            }
+        }
+        if ($comicId > 0) {
+            AdminSystemModel::deleteComic($comicId);
+        }
+        $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(array(':id' => $admin['id']));
     }
 }

@@ -160,7 +160,7 @@ class AdminSystemModel
                          cover_path = :cover, type = :type, status = :status,
                          content_rating = :cr, demographic = :demo, release_year = :yr,
                          author = :author, artist = :artist, external_score = :ext_score,
-                         is_featured_hero = :hero, hero_order = :hero_order, updated_at = NOW()
+                         updated_at = NOW()
                      WHERE id = :id'
                 );
                 $upd->bindValue(':slug', $slug, PDO::PARAM_STR);
@@ -184,8 +184,6 @@ class AdminSystemModel
                 } else {
                     $upd->bindValue(':ext_score', number_format($externalScore, 2, '.', ''), PDO::PARAM_STR);
                 }
-                $upd->bindValue(':hero', $isHero, PDO::PARAM_INT);
-                $upd->bindValue(':hero_order', $heroOrder, PDO::PARAM_INT);
                 $upd->bindValue(':id', $targetId, PDO::PARAM_INT);
                 $upd->execute();
                 $savedId = $targetId;
@@ -868,7 +866,14 @@ class AdminSystemModel
         $stmt->bindValue(':display_name', $cleanDisplay, PDO::PARAM_STR);
         $stmt->bindValue(':email', $cleanEmail, PDO::PARAM_STR);
         $stmt->bindValue(':hash', $hash, PDO::PARAM_STR);
-        $stmt->execute();
+        try {
+            $stmt->execute();
+        } catch (PDOException $e) {
+            if ((string) $e->getCode() === '23000' || strpos($e->getMessage(), '1062') !== false) {
+                throw new InvalidArgumentException('Username atau email admin sudah digunakan.', 409, $e);
+            }
+            throw $e;
+        }
 
         return (int) db()->lastInsertId();
     }

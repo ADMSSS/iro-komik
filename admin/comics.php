@@ -193,7 +193,7 @@ admin_render_header('Kelola Komik & API Pelacak', 'comics', $admin);
     <div class="admin-grid-3">
       <div class="field">
         <label for="comicType">Tipe</label>
-        <select id="comicType" name="type" class="select">
+        <select id="comicType" name="type" class="select"<?php echo $editingComic === null ? ' data-pristine="1"' : ''; ?>>
           <?php foreach (array('manga' => 'Manga', 'manhwa' => 'Manhwa', 'manhua' => 'Manhua', 'other' => 'Lainnya') as $k => $lbl): ?>
             <option value="<?php echo e($k); ?>"<?php echo $val('type', 'manga') === $k ? ' selected' : ''; ?>><?php echo e($lbl); ?></option>
           <?php endforeach; ?>
@@ -201,7 +201,7 @@ admin_render_header('Kelola Komik & API Pelacak', 'comics', $admin);
       </div>
       <div class="field">
         <label for="comicStatus">Status</label>
-        <select id="comicStatus" name="status" class="select">
+        <select id="comicStatus" name="status" class="select"<?php echo $editingComic === null ? ' data-pristine="1"' : ''; ?>>
           <?php foreach (array('releasing' => 'Releasing', 'finished' => 'Finished', 'hiatus' => 'Hiatus', 'discontinued' => 'Discontinued', 'not_yet_released' => 'Not Yet Released') as $k => $lbl): ?>
             <option value="<?php echo e($k); ?>"<?php echo $val('status', 'releasing') === $k ? ' selected' : ''; ?>><?php echo e($lbl); ?></option>
           <?php endforeach; ?>
@@ -220,7 +220,7 @@ admin_render_header('Kelola Komik & API Pelacak', 'comics', $admin);
     <div class="admin-grid-3">
       <div class="field">
         <label for="comicDemographic">Demografi</label>
-        <select id="comicDemographic" name="demographic" class="select">
+        <select id="comicDemographic" name="demographic" class="select"<?php echo $editingComic === null ? ' data-pristine="1"' : ''; ?>>
           <?php foreach (array('none' => 'Umum', 'shounen' => 'Shounen', 'seinen' => 'Seinen', 'shoujo' => 'Shoujo', 'josei' => 'Josei') as $k => $lbl): ?>
             <option value="<?php echo e($k); ?>"<?php echo $val('demographic', 'none') === $k ? ' selected' : ''; ?>><?php echo e($lbl); ?></option>
           <?php endforeach; ?>
@@ -362,6 +362,32 @@ admin_render_header('Kelola Komik & API Pelacak', 'comics', $admin);
       </tbody>
     </table>
   </div>
+  <?php if ((int) $list['total_pages'] > 1): ?>
+    <?php
+    $totalPages = (int) $list['total_pages'];
+    $currentPage = (int) $list['page'];
+    $buildComicPageUrl = static function (int $p) use ($search): string {
+        $params = array('page' => $p);
+        if ($search !== '') {
+            $params['q'] = $search;
+        }
+        return base_url('admin/comics.php') . '?' . http_build_query($params);
+    };
+    $startPage = max(1, $currentPage - 2);
+    $endPage = min($totalPages, $currentPage + 2);
+    ?>
+    <nav class="pagination" aria-label="Paginasi daftar komik">
+      <?php if ($currentPage > 1): ?>
+        <a class="page-btn" href="<?php echo e($buildComicPageUrl($currentPage - 1)); ?>">&laquo; Sebelumnya</a>
+      <?php endif; ?>
+      <?php for ($p = $startPage; $p <= $endPage; $p++): ?>
+        <a class="page-btn<?php echo $p === $currentPage ? ' is-active' : ''; ?>" href="<?php echo e($buildComicPageUrl($p)); ?>"<?php echo $p === $currentPage ? ' aria-current="page"' : ''; ?>><?php echo $p; ?></a>
+      <?php endfor; ?>
+      <?php if ($currentPage < $totalPages): ?>
+        <a class="page-btn" href="<?php echo e($buildComicPageUrl($currentPage + 1)); ?>">Berikutnya &raquo;</a>
+      <?php endif; ?>
+    </nav>
+  <?php endif; ?>
 </section>
 <?php
 admin_render_footer();
