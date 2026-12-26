@@ -102,6 +102,12 @@ function test_php7_constraints_and_config_loading(): void
 
     $charset = (string) $pdo3->query("SHOW VARIABLES LIKE 'character_set_client'")->fetchColumn(1);
     assert_contains('utf8mb4', $charset, 'PDO connection charset must be utf8mb4');
+
+    $authSrc = file_get_contents($root . '/config/auth.php');
+    assert_true(is_string($authSrc), 'Could not read config/auth.php');
+    assert_contains("base_url('admin/login.php')", $authSrc, 'require_admin must redirect via base_url');
+    assert_contains("PHP_SAPI === 'cli'", $authSrc, 'headers_sent fallback must be scoped to CLI');
+    assert_contains('error_log(', $authSrc, 'Non-CLI headers_sent must log diagnostic error');
 }
 
 function test_helpers_escaping_slug_and_formatters(): void
@@ -207,6 +213,40 @@ function test_helpers_escaping_slug_and_formatters(): void
         assert_true($validRes['ok'], 'Valid PNG image must pass validation');
         assert_same('image/png', $validRes['mime']);
         assert_same('png', $validRes['ext']);
+
+        $malformedRes = validate_image_upload(
+            array(
+                'name' => array('a.png'),
+                'tmp_name' => array($realPngFile),
+                'size' => array(10),
+                'error' => UPLOAD_ERR_OK,
+            ),
+            1024 * 1024
+        );
+        assert_false($malformedRes['ok'], 'Malformed array file fields must fail cleanly');
+
+        $nonNumericSizeRes = validate_image_upload(
+            array(
+                'name' => 'cover.png',
+                'tmp_name' => $realPngFile,
+                'size' => array(10),
+                'error' => UPLOAD_ERR_OK,
+            ),
+            1024 * 1024
+        );
+        assert_false($nonNumericSizeRes['ok'], 'Malformed array size must fail cleanly');
+
+        $notUploadedRes = validate_image_upload(
+            array(
+                'name' => 'cover.png',
+                'tmp_name' => $realPngFile,
+                'size' => filesize($realPngFile),
+                'error' => UPLOAD_ERR_OK,
+            ),
+            1024 * 1024,
+            true
+        );
+        assert_false($notUploadedRes['ok'], 'Strict uploaded-file check must reject non-POST temp file');
     } finally {
         @unlink($fakeFile);
         @unlink($realPngFile);
@@ -272,7 +312,15 @@ function test_role_session_isolation_and_super_admin_gate(): void
     assert_false(login_user_session($adminUser), 'login_user_session must reject admin role');
     assert_false(login_user_session($superAdmin), 'login_user_session must reject super_admin role');
     assert_false(login_user_session($bannedUser), 'login_user_session must reject banned user');
+    assert_false(login_user_session(array_merge($regularUser, array('id' => 0))), 'login_user_session must reject id <= 0');
+    assert_false(login_admin_session(array_merge($adminUser, array('id' => 0))), 'login_admin_session must reject id <= 0');
     assert_null(current_user(), 'current_user must stay null after rejected logins');
+
+    $_SESSION['user'] = array_merge($regularUser, array('id' => 0));
+    assert_null(current_user(), 'current_user must reject tampered id <= 0');
+    $_SESSION['admin'] = array_merge($adminUser, array('id' => 0));
+    assert_null(current_admin(), 'current_admin must reject tampered id <= 0');
+    unset($_SESSION['user'], $_SESSION['admin']);
 
     assert_true(login_user_session($regularUser), 'login_user_session must accept active user');
     $curUser = current_user();

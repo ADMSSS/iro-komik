@@ -176,7 +176,7 @@ function get_setting(string $key, string $default = ''): string
     return $settings[$key] ?? $default;
 }
 
-function validate_image_upload(array $file, int $maxBytes): array
+function validate_image_upload(array $file, int $maxBytes, bool $requireUploadedFile = false): array
 {
     $fail = static function (string $error): array {
         return array(
@@ -193,8 +193,14 @@ function validate_image_upload(array $file, int $maxBytes): array
         return $fail('Upload file gagal atau tidak ada file yang dipilih.');
     }
 
-    $name = (string) ($file['name'] ?? '');
-    $tmpName = (string) ($file['tmp_name'] ?? '');
+    $rawName = $file['name'] ?? null;
+    $rawTmpName = $file['tmp_name'] ?? null;
+    if (!is_string($rawName) || !is_string($rawTmpName)) {
+        return $fail('Nama atau path file upload tidak valid.');
+    }
+
+    $name = $rawName;
+    $tmpName = $rawTmpName;
 
     if ($name === '' || strpos($name, "\0") !== false) {
         return $fail('Nama file tidak valid.');
@@ -204,8 +210,17 @@ function validate_image_upload(array $file, int $maxBytes): array
         return $fail('File sementara tidak ditemukan atau tidak dapat dibaca.');
     }
 
+    if ($requireUploadedFile && !is_uploaded_file($tmpName)) {
+        return $fail('Sumber file upload tidak sah.');
+    }
+
+    $rawSize = $file['size'] ?? null;
+    if (!is_int($rawSize) && !is_float($rawSize) && !(is_string($rawSize) && is_numeric($rawSize))) {
+        return $fail('Ukuran file tidak valid.');
+    }
+
     $actualSize = filesize($tmpName);
-    $reportedSize = isset($file['size']) ? (int) $file['size'] : 0;
+    $reportedSize = (int) $rawSize;
     $size = $actualSize !== false ? (int) $actualSize : 0;
     if ($size <= 0 || $reportedSize <= 0) {
         return $fail('Ukuran file tidak valid.');

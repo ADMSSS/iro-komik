@@ -10,10 +10,21 @@ function start_app_session(): void
         return;
     }
 
-    if (headers_sent()) {
-        if (!isset($_SESSION) || !is_array($_SESSION)) {
-            $_SESSION = array();
+    $sentFile = '';
+    $sentLine = 0;
+    if (headers_sent($sentFile, $sentLine)) {
+        if (PHP_SAPI === 'cli') {
+            if (!isset($_SESSION) || !is_array($_SESSION)) {
+                $_SESSION = array();
+            }
+            return;
         }
+
+        error_log(sprintf(
+            'Iro Komik: start_app_session() called after headers were already sent at %s:%d',
+            $sentFile,
+            $sentLine
+        ));
         return;
     }
 
@@ -96,7 +107,7 @@ function current_user(): ?array
         return null;
     }
 
-    if (($user['role'] ?? '') !== 'user' || ($user['status'] ?? '') !== 'active') {
+    if ((int) ($user['id'] ?? 0) <= 0 || ($user['role'] ?? '') !== 'user' || ($user['status'] ?? '') !== 'active') {
         return null;
     }
 
@@ -112,7 +123,7 @@ function current_admin(): ?array
         return null;
     }
 
-    if (!in_array((string) ($admin['role'] ?? ''), array('admin', 'super_admin'), true)) {
+    if ((int) ($admin['id'] ?? 0) <= 0 || !in_array((string) ($admin['role'] ?? ''), array('admin', 'super_admin'), true)) {
         return null;
     }
 
@@ -125,7 +136,7 @@ function current_admin(): ?array
 
 function login_user_session(array $user): bool
 {
-    if (($user['role'] ?? '') !== 'user' || ($user['status'] ?? '') !== 'active') {
+    if ((int) ($user['id'] ?? 0) <= 0 || ($user['role'] ?? '') !== 'user' || ($user['status'] ?? '') !== 'active') {
         return false;
     }
 
@@ -139,7 +150,7 @@ function login_user_session(array $user): bool
 function login_admin_session(array $admin): bool
 {
     $role = (string) ($admin['role'] ?? '');
-    if (!in_array($role, array('admin', 'super_admin'), true) || ($admin['status'] ?? '') !== 'active') {
+    if ((int) ($admin['id'] ?? 0) <= 0 || !in_array($role, array('admin', 'super_admin'), true) || ($admin['status'] ?? '') !== 'active') {
         return false;
     }
 
@@ -183,7 +194,7 @@ function can_access_admin(?array $admin, bool $superOnly = false): bool
         return false;
     }
 
-    if (($admin['status'] ?? '') !== 'active') {
+    if ((int) ($admin['id'] ?? 0) <= 0 || ($admin['status'] ?? '') !== 'active') {
         return false;
     }
 
@@ -207,7 +218,7 @@ function require_admin(bool $superOnly = false): array
     $admin = current_admin();
     if ($admin === null) {
         if (!headers_sent()) {
-            header('Location: login.php');
+            header('Location: ' . base_url('admin/login.php'));
         }
         exit;
     }
