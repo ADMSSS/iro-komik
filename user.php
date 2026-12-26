@@ -367,7 +367,7 @@ require __DIR__ . '/includes/head.php';
 require __DIR__ . '/includes/navbar.php';
 ?>
 <main class="container browse-shell" id="mainContent">
-  <div class="section-head" style="flex-wrap:wrap;">
+  <div class="section-head" style="flex-wrap:wrap;margin-top:6px;margin-bottom:16px;">
     <h1 style="margin:0;font-size:1.5rem;">Ruang Pembaca</h1>
     <a class="btn btn-sm" href="<?php echo e(base_url('user.php?u=' . rawurlencode((string) $meRow['username']))); ?>">Lihat Profil Publik &rarr;</a>
   </div>
@@ -382,9 +382,8 @@ require __DIR__ . '/includes/navbar.php';
     <a class="detail-tab<?php echo $tab === 'profile' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php?tab=profile')); ?>">Edit Profil</a>
     <a class="detail-tab<?php echo $tab === 'library' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php?tab=library')); ?>">Judul yang Diikuti</a>
     <a class="detail-tab<?php echo $tab === 'history' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php?tab=history')); ?>">Riwayat Baca</a>
-    <a class="detail-tab<?php echo $tab === 'queue' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php?tab=queue')); ?>">Antrean Baca (<?php echo $iroQueueCount; ?>/<?php echo UserLibraryModel::MAX_QUEUE_SIZE; ?>)</a>
+    <a class="detail-tab<?php echo $tab === 'queue' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php?tab=queue')); ?>">Antrean Baca</a>
     <a class="detail-tab<?php echo $tab === 'collections' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php?tab=collections')); ?>">Koleksi Saya</a>
-    <a class="detail-tab<?php echo $tab === 'notifications' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php?tab=notifications')); ?>">Notifikasi</a>
   </nav>
 
   <?php if ($tab === 'profile'): ?>

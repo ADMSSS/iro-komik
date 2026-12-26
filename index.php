@@ -47,7 +47,7 @@ require __DIR__ . '/includes/navbar.php';
     <div class="coverflow-wrap">
       <?php if (count($heroSpotlight) > 0): ?>
         <div class="coverflow-edge coverflow-edge-prev">
-          <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Geser sorotan ke kiri">&lsaquo;</button>
+          <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Geser sorotan ke kiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
         </div>
         <div class="coverflow-track">
           <?php foreach ($heroSpotlight as $idx => $hero): ?>
@@ -74,7 +74,7 @@ require __DIR__ . '/includes/navbar.php';
           <?php endforeach; ?>
         </div>
         <div class="coverflow-edge coverflow-edge-next">
-          <button type="button" class="carousel-arrow" data-carousel-next aria-label="Geser sorotan ke kanan">&rsaquo;</button>
+          <button type="button" class="carousel-arrow" data-carousel-next aria-label="Geser sorotan ke kanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
         </div>
         <div class="coverflow-caption" data-coverflow-counter>1 / <?php echo count($heroSpotlight); ?></div>
       <?php else: ?>
@@ -97,8 +97,8 @@ require __DIR__ . '/includes/navbar.php';
             <div class="section-head">
               <h2 class="section-title">New Chapters from Followed Comics</h2>
               <div class="section-actions">
-                <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya">&lsaquo;</button>
-                <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya">&rsaquo;</button>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
                 <a class="section-link" href="<?php echo e(base_url('user.php?tab=library')); ?>">Lihat semua &rarr;</a>
               </div>
             </div>
@@ -116,8 +116,8 @@ require __DIR__ . '/includes/navbar.php';
             <div class="section-head">
               <h2 class="section-title">Reading History</h2>
               <div class="section-actions">
-                <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya">&lsaquo;</button>
-                <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya">&rsaquo;</button>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
                 <a class="section-link" href="<?php echo e(base_url('user.php?tab=history')); ?>">Lihat semua &rarr;</a>
               </div>
             </div>
@@ -145,8 +145,8 @@ require __DIR__ . '/includes/navbar.php';
             <div class="section-head">
               <h2 class="section-title">Recommended for You</h2>
               <div class="section-actions">
-                <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya">&lsaquo;</button>
-                <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya">&rsaquo;</button>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
               </div>
             </div>
             <div class="carousel-track">
@@ -162,8 +162,8 @@ require __DIR__ . '/includes/navbar.php';
           <div class="section-head">
             <h2 class="section-title">Most Recent Popular</h2>
             <div class="section-actions">
-              <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya">&lsaquo;</button>
-              <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya">&rsaquo;</button>
+              <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+              <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
               <a class="section-link" href="<?php echo e(base_url('browse.php?sort=most_viewed_30d')); ?>">Selengkapnya &rarr;</a>
             </div>
           </div>
@@ -183,8 +183,8 @@ require __DIR__ . '/includes/navbar.php';
           <div class="section-head">
             <h2 class="section-title">Komik Baru</h2>
             <div class="section-actions">
-              <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya">&lsaquo;</button>
-              <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya">&rsaquo;</button>
+              <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+              <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
               <a class="section-link" href="<?php echo e(base_url('browse.php?sort=recently_added')); ?>">Selengkapnya &rarr;</a>
             </div>
           </div>

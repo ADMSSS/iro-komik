@@ -709,6 +709,8 @@ function test_public_pages_http_smoke_and_html_validity(): void
             smoke_assert_valid_html_shell($uRes['body'], 'user.php?tab=' . $uTab);
             if ($uTab === 'profile') {
                 assert_contains('role="progressbar"', $uRes['body']);
+                assert_contains('>Antrean Baca</a>', $uRes['body'], 'Queue tab label must omit counter');
+                assert_false(strpos($uRes['body'], 'user.php?tab=notifications">Notifikasi</a>') !== false, 'Profile tab bar must omit Notifikasi tab');
                 assert_false(stripos($uRes['body'], 'name="bio"') !== false, 'Edit Profile must omit Bio field');
                 assert_false(stripos($uRes['body'], 'social_links') !== false, 'Edit Profile must omit Social Links field');
             }

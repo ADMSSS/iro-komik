@@ -16,7 +16,8 @@
 /* Mobile Breakpoint (<= 768px) */
 @media (max-width: 768px) {
   body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-  .container { padding: 0 14px; }
+  .container { padding-left: 14px; padding-right: 14px; }
+  .browse-shell { padding-top: 24px; padding-bottom: 40px; }
   .nav-search { display: none; }
   .nav-desktop-only { display: none !important; }
   .hero-spotlight { padding: calc(var(--nav-h) + 12px) 0 18px; }

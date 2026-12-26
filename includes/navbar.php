@@ -17,12 +17,25 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
       </button>
       <div class="dropdown-panel dropdown-left" id="menuDropdown" role="menu" aria-label="Menu utama">
         <a class="dropdown-item" href="<?php echo e(base_url('collections.php')); ?>" role="menuitem">Collections</a>
-        <a class="dropdown-item" href="<?php echo e(base_url('community.php')); ?>" role="menuitem">Community</a>
         <a class="dropdown-item" href="<?php echo e(base_url('browse.php')); ?>" role="menuitem">Browse all titles &rsaquo;</a>
         <button type="button" class="dropdown-item" data-modal-open="themeModal" role="menuitem">
           <span>Theme (<span data-theme-label>Dark</span>)</span>
           <span class="muted" aria-hidden="true">&#9680;</span>
         </button>
+        <div class="dropdown-divider" role="separator"></div>
+        <div class="dropdown-section-label" role="none">Informasi</div>
+        <a class="dropdown-item" href="<?php echo e(base_url('contact.php')); ?>" role="menuitem">Hubungi Kami</a>
+        <a class="dropdown-item" href="<?php echo e(base_url('privacy.php')); ?>" role="menuitem">Kebijakan Privasi</a>
+        <a class="dropdown-item" href="<?php echo e(base_url('user.php')); ?>" role="menuitem">Pustaka &amp; Profil</a>
+        <div class="dropdown-divider" role="separator"></div>
+        <div class="dropdown-section-label" role="none">Kanal Darurat</div>
+        <?php foreach (iro_social_links() as $navCh): ?>
+          <?php if ($navCh['url'] !== ''): ?>
+            <a class="dropdown-item" href="<?php echo e($navCh['url']); ?>" target="_blank" rel="noopener noreferrer" role="menuitem"><?php echo e($navCh['label']); ?></a>
+          <?php else: ?>
+            <span class="dropdown-item muted" role="none"><?php echo e($navCh['label']); ?></span>
+          <?php endif; ?>
+        <?php endforeach; ?>
       </div>
 
       <a class="brand" href="<?php echo e(base_url('index.php')); ?>">

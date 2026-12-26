@@ -286,8 +286,8 @@ require __DIR__ . '/includes/navbar.php';
         <div class="section-head">
           <h2 class="section-title">Komik Serupa</h2>
           <div class="section-actions">
-            <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya">&lsaquo;</button>
-            <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya">&rsaquo;</button>
+            <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
           </div>
         </div>
         <div class="carousel-track">
