@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: iro_komik
+      MYSQL_USER: iro_user
+      MYSQL_PASSWORD: iro_secret_change_me
+      MYSQL_ROOT_PASSWORD: root_secret_change_me
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-proot_secret_change_me"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      IRO_DB_HOST: db
+      IRO_DB_PORT: "3306"
+      IRO_DB_NAME: iro_komik
+      IRO_DB_USER: iro_user
+      IRO_DB_PASS: iro_secret_change_me
+      IRO_BASE_URL: http://localhost:8080
+      IRO_ADMIN_LOGIN_KEY: ""
+      IRO_APP_ENV: production
+    volumes:
+      - uploads_data:/var/www/html/uploads
+
+volumes:
+  db_data:
+  uploads_data:

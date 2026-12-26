@@ -1,0 +1,43 @@
+# Iro Komik - Root Apache Hardening & Compression (tanpa ketergantungan mod_rewrite)
+Options -Indexes
+
+# Blokir akses langsung ke direktori internal aplikasi
+<IfModule mod_authz_core.c>
+  <FilesMatch "^\.|\.(sql|md|log|ini|yml|yaml|bak|swp)$|^(Dockerfile|docker-compose\.yml)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "^\.|\.(sql|md|log|ini|yml|yaml|bak|swp)$|^(Dockerfile|docker-compose\.yml)$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(config|database|models|tests|docs|design|\.superpowers|\.git)(/|$) - [F,L]
+</IfModule>
+
+# Fallback header keamanan dasar
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Kompresi Gzip untuk CSS/JS/SVG/HTML agar ringan di jaringan Indonesia
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# Cache aset statis ringan
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/webp "access plus 30 days"
+</IfModule>
