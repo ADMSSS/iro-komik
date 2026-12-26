@@ -147,6 +147,22 @@ function base_url(string $path = ''): string
     return $base . '/' . $trimmedPath;
 }
 
+function asset_url(string $path): string
+{
+    $trimmedPath = ltrim($path, '/');
+    $url = base_url($trimmedPath);
+    $fullPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $trimmedPath);
+
+    if (is_file($fullPath)) {
+        $mtime = filemtime($fullPath);
+        if ($mtime !== false) {
+            return $url . '?v=' . $mtime;
+        }
+    }
+
+    return $url;
+}
+
 function get_all_settings(bool $refresh = false): array
 {
     static $settings = null;

@@ -36,9 +36,9 @@ if ($configJson === false) {
     })();
     window.IRO_CONFIG = <?php echo $configJson; ?>;
   </script>
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/themes.css')); ?>">
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/app.css')); ?>">
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/mobile.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/mobile.css')); ?>">
 </head>
 <body<?php echo $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : ''; ?>>
 <?php

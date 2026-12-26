@@ -215,11 +215,7 @@ html[data-mode="light"] .nav-search-input { background: rgba(255, 255, 255, 0.86
 }
 .carousel-arrow svg { width: 20px; height: 20px; display: block; flex-shrink: 0; }
 .carousel-arrow:hover { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
-.coverflow-caption {
-  text-align: center; font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;
-  transition: opacity 0.18s ease;
-}
-.coverflow-caption.is-paused { opacity: 0; }
+.coverflow-caption { text-align: center; font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
 
 /* Emergency Strip */
 .emergency-strip {

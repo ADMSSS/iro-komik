@@ -56,13 +56,13 @@ $extraScripts = isset($pageScripts) && is_array($pageScripts) ? $pageScripts : a
 <?php require __DIR__ . '/bottom_nav.php'; ?>
 <?php require __DIR__ . '/modals.php'; ?>
 
-<script src="<?php echo e(base_url('assets/js/theme.js')); ?>" defer></script>
-<script src="<?php echo e(base_url('assets/js/app.js')); ?>" defer></script>
-<script src="<?php echo e(base_url('assets/js/carousel.js')); ?>" defer></script>
-<script src="<?php echo e(base_url('assets/js/context-queue.js')); ?>" defer></script>
-<script src="<?php echo e(base_url('assets/js/mobile-nav.js')); ?>" defer></script>
+<script src="<?php echo e(asset_url('assets/js/theme.js')); ?>" defer></script>
+<script src="<?php echo e(asset_url('assets/js/app.js')); ?>" defer></script>
+<script src="<?php echo e(asset_url('assets/js/carousel.js')); ?>" defer></script>
+<script src="<?php echo e(asset_url('assets/js/context-queue.js')); ?>" defer></script>
+<script src="<?php echo e(asset_url('assets/js/mobile-nav.js')); ?>" defer></script>
 <?php foreach ($extraScripts as $scriptPath): ?>
-<script src="<?php echo e(base_url((string) $scriptPath)); ?>" defer></script>
+<script src="<?php echo e(asset_url((string) $scriptPath)); ?>" defer></script>
 <?php endforeach; ?>
 </body>
 </html>
