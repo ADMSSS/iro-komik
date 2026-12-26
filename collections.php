@@ -91,7 +91,7 @@ if ($detailId > 0) {
     $commentsRes = ReviewCommentModel::listComments('collection', $detailId, 'best', 1, 50, $viewerId);
     $pageTitle = (string) $detail['title'] . ' — Koleksi Iro Komik';
     $pageDescription = trim((string) $detail['description']) !== ''
-        ? substr(trim((string) $detail['description']), 0, 155)
+        ? iro_excerpt_utf8((string) $detail['description'], 155)
         : 'Koleksi kurasi komik di Iro Komik.';
 
     require __DIR__ . '/includes/head.php';

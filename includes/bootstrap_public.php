@@ -185,6 +185,29 @@ function iro_render_spoilers(string $text): string
     return nl2br($withSpoilers, false);
 }
 
+function iro_redact_spoiler_snippet(string $text): string
+{
+    $masked = preg_replace('/\|\|[\s\S]+?\|\|/', '[Spoiler]', $text);
+    if (!is_string($masked)) {
+        $masked = $text;
+    }
+
+    return e($masked);
+}
+
+function iro_excerpt_utf8(string $text, int $limit = 155): string
+{
+    $clean = trim(preg_replace('/\s+/', ' ', $text) ?? $text);
+    if ($clean === '') {
+        return '';
+    }
+    if (function_exists('mb_substr')) {
+        return mb_substr($clean, 0, $limit, 'UTF-8');
+    }
+
+    return substr($clean, 0, $limit);
+}
+
 function iro_current_url(string $fallbackPath = 'index.php'): string
 {
     $requestUri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';

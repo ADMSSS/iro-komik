@@ -33,16 +33,19 @@
     var comicId = Number(root.getAttribute('data-comic-id') || 0);
     var loaded = { chapters: true, reviews: false, comments: false };
     var chState = { q: '', order: 'desc', page: 1 };
+    var revState = { filter: 'all', sort: 'helpful', page: 1 };
 
     function switchTab(tab) {
       document.querySelectorAll('[data-detail-tab]').forEach(function (b) {
-        b.classList.toggle('is-active', b.getAttribute('data-detail-tab') === tab);
+        var active = b.getAttribute('data-detail-tab') === tab;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       ['chapters', 'reviews', 'comments'].forEach(function (name) {
         var panel = document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1));
         if (panel) panel.hidden = name !== tab;
       });
-      if (tab === 'reviews' && !loaded.reviews) loadReviews('all', 'helpful', 1);
+      if (tab === 'reviews' && !loaded.reviews) loadReviews(revState.filter, revState.sort, revState.page);
       if (tab === 'comments' && !loaded.comments) loadComments('comic', comicId, 'best', 1);
     }
 
@@ -198,11 +201,31 @@
 
       if (ev.target.closest('[data-dropdown-toggle="collectionDropdown"]')) loadCollectionsDropdown();
 
+      var revFilter = ev.target.closest('[data-review-filter]');
+      if (revFilter) {
+        revState.filter = revFilter.getAttribute('data-review-filter') || 'all';
+        revState.page = 1;
+        root.querySelectorAll('[data-review-filter]').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn === revFilter);
+        });
+        loadReviews(revState.filter, revState.sort, revState.page);
+        return;
+      }
+      var revSort = ev.target.closest('[data-review-sort]');
+      if (revSort) {
+        revState.sort = revSort.getAttribute('data-review-sort') || 'helpful';
+        revState.page = 1;
+        root.querySelectorAll('[data-review-sort]').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn === revSort);
+        });
+        loadReviews(revState.filter, revState.sort, revState.page);
+        return;
+      }
       var vRev = ev.target.closest('[data-vote-review]');
       if (vRev) {
         app().apiFetch('api/comic_tabs.php', {
           method: 'POST', body: { action: 'vote_review', review_id: Number(vRev.getAttribute('data-vote-review')), is_helpful: vRev.getAttribute('data-helpful') === '1' }
-        }).then(function (r) { if (r.ok) loadReviews('all', 'helpful', 1); });
+        }).then(function (r) { if (r.ok) loadReviews(revState.filter, revState.sort, revState.page); });
         return;
       }
       var vCom = ev.target.closest('[data-vote-comment]');
@@ -305,7 +328,8 @@
         }).then(function (r) {
           if (!r.ok) { app().toast(r.error || 'Gagal menyimpan ulasan.', true); return; }
           app().toast('Ulasan disimpan!');
-          loadReviews('all', 'helpful', 1);
+          revState.page = 1;
+          loadReviews(revState.filter, revState.sort, revState.page);
         });
       });
     }

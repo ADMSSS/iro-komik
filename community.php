@@ -111,7 +111,10 @@ if ($postId > 0) {
     $commentsRes = ReviewCommentModel::listComments('post', $postId, 'best', 1, 80, $viewerId);
     $catLabel = $categories[(string) $post['category']] ?? (string) $post['category'];
     $pageTitle = (string) $post['title'] . ' — Komunitas Iro Komik';
-    $pageDescription = substr(trim((string) $post['body']), 0, 155);
+    $pageDescription = iro_excerpt_utf8(
+        preg_replace('/\|\|[\s\S]+?\|\|/', '[Spoiler]', (string) $post['body']) ?? (string) $post['body'],
+        155
+    );
 
     require __DIR__ . '/includes/head.php';
     require __DIR__ . '/includes/navbar.php';
@@ -422,7 +425,7 @@ require __DIR__ . '/includes/navbar.php';
               </div>
               <h2 style="margin:0 0 6px;font-size:1.06rem;"><a href="<?php echo e($pUrl); ?>"><?php echo e((string) $p['title']); ?></a></h2>
               <p class="muted" style="margin:0 0 8px;font-size:0.86rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
-                <?php echo e((string) $p['body']); ?>
+                <?php echo iro_redact_spoiler_snippet((string) $p['body']); ?>
               </p>
               <div class="muted" style="font-size:0.8rem;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
                 <span>Oleh <?php echo iro_render_author_link((string) $p['author_username'], (string) $p['author_display_name']); ?></span>

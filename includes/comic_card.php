@@ -80,7 +80,8 @@ function iro_render_comic_card(array $comic, array $opts = array()): string
     $html .= '<' . $headingTag . ' class="comic-title"><a href="' . e($comicUrl) . '">' . e($title) . '</a></' . $headingTag . '>';
     $html .= '<div class="comic-meta">' . e($metaText) . '</div>';
     if ($showProgress) {
-        $html .= '<div class="progress-bar" aria-label="Progres baca ' . e((string) round($progressPercent)) . '%">'
+        $pctVal = (int) round($progressPercent);
+        $html .= '<div class="progress-bar" role="progressbar" aria-valuenow="' . $pctVal . '" aria-valuemin="0" aria-valuemax="100" aria-label="Progres baca ' . $pctVal . '%">'
             . '<span style="width:' . number_format($progressPercent, 1, '.', '') . '%"></span></div>';
     }
     $html .= '</article>';

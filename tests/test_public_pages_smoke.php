@@ -189,6 +189,33 @@ function smoke_stop_server($proc, array $pipes, array $logs = array()): void
     }
 }
 
+function smoke_http_post_form(string $url, array $fields, string $cookie = ''): array
+{
+    $headers = array('Content-Type: application/x-www-form-urlencoded');
+    if ($cookie !== '') {
+        $headers[] = 'Cookie: ' . $cookie;
+    }
+    $context = stream_context_create(array(
+        'http' => array(
+            'method' => 'POST',
+            'header' => implode("\r\n", $headers),
+            'content' => http_build_query($fields),
+            'ignore_errors' => true,
+            'timeout' => 8,
+            'follow_location' => 0,
+        ),
+    ));
+
+    $body = @file_get_contents($url, false, $context);
+    $respHeaders = isset($http_response_header) && is_array($http_response_header) ? $http_response_header : array();
+    $status = 0;
+    if (isset($respHeaders[0]) && preg_match('/\s(\d{3})\s/', $respHeaders[0], $m) === 1) {
+        $status = (int) $m[1];
+    }
+
+    return array('status' => $status, 'body' => is_string($body) ? $body : '', 'headers' => $respHeaders);
+}
+
 function smoke_assert_valid_html_shell(string $html, string $label): void
 {
     $trimmed = ltrim($html);
@@ -233,6 +260,22 @@ function smoke_assert_valid_html_shell(string $html, string $label): void
             $label . ': <img> missing alt attribute: ' . $imgTag
         );
     }
+
+    // Check HTML5 nesting & ARIA invariants using DOMDocument + XPath
+    if (class_exists('DOMDocument')) {
+        $dom = new DOMDocument();
+        $prevUseErrors = libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $noScripts);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevUseErrors);
+
+        $xpath = new DOMXPath($dom);
+        $spanForms = $xpath->query('//span//form');
+        assert_same(0, $spanForms !== false ? $spanForms->length : 0, $label . ': invalid <form> nested inside <span>');
+
+        $rolelessDivAria = $xpath->query('//div[@aria-label and not(@role)]');
+        assert_same(0, $rolelessDivAria !== false ? $rolelessDivAria->length : 0, $label . ': role-less <div> with aria-label');
+    }
 }
 
 function smoke_seed_fixtures(): array
@@ -243,6 +286,7 @@ function smoke_seed_fixtures(): array
     require_once smoke_root() . '/models/CollectionModel.php';
     require_once smoke_root() . '/models/CommunityModel.php';
     require_once smoke_root() . '/models/ReviewCommentModel.php';
+    require_once smoke_root() . '/models/UserLibraryModel.php';
 
     $pdo = db();
     $sfx = bin2hex(random_bytes(4));
@@ -256,6 +300,7 @@ function smoke_seed_fixtures(): array
         'collection_id' => 0,
         'post_id' => 0,
         'primary_slug' => 'smoke-primary-' . $sfx,
+        'zero_slug' => 'smoke-zero-ch-' . $sfx,
         'username' => 'smoke_reader_' . $sfx,
         'email' => 'secret_smoke_' . $sfx . '@example.com',
         'prev_settings' => array(),
@@ -343,8 +388,26 @@ function smoke_seed_fixtures(): array
     }
 
     $primaryComicId = $ids['comic_ids'][0];
+
+    // Seed a zero-chapter comic with multibyte UTF-8 synopsis crossing byte 155
+    $mbSynopsis = str_repeat('Petualangan ', 12) . '— élan café 日本語テスト lanjutan panjang.';
+    $cStmt->execute(array(
+        ':slug' => $ids['zero_slug'],
+        ':title' => 'Komik Nol Bab Smoke',
+        ':alt' => 'Zero Smoke',
+        ':syn' => $mbSynopsis,
+        ':type' => 'manga',
+        ':status' => 'not_yet_released',
+        ':views' => 5,
+        ':fol' => 1,
+        ':hero' => 0,
+        ':horder' => 99,
+    ));
+    $ids['comic_ids'][] = (int) $pdo->lastInsertId();
+
     $pdo->prepare("INSERT INTO user_follows (user_id, comic_id, folder_status, notify_enabled) VALUES (:u, :c, 'reading', 1)")
         ->execute(array(':u' => $ids['user_id'], ':c' => $primaryComicId));
+    UserLibraryModel::addChaptersToQueue($ids['user_id'], array($ids['chapter_id']));
     ReviewCommentModel::saveReview($ids['user_id'], $primaryComicId, 'recommended', 9, 'Cerita sangat seru dan rapi.');
     ReviewCommentModel::addComment($ids['user_id'], 'comic', $primaryComicId, 'Komentar awal dengan ||spoiler tersembunyi||.');
 
@@ -489,6 +552,11 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('id="tabChapters"', $detail['body']);
         assert_contains('id="tabReviews"', $detail['body']);
         assert_contains('id="tabComments"', $detail['body']);
+        assert_contains('aria-selected="true"', $detail['body']);
+        assert_contains('aria-controls="tabChapters"', $detail['body']);
+        assert_contains('data-review-filter="recommended"', $detail['body']);
+        assert_contains('data-review-sort="newest"', $detail['body']);
+        assert_contains('id="collectionDropdown" style="width:270px;padding:10px;" role="region"', $detail['body']);
         assert_contains('Komik Serupa', $detail['body']);
         assert_contains('My Note', $detail['body']);
         assert_false(stripos($detail['body'], 'Sepuh') !== false, 'Comic Detail must not include Sepuh stat');
@@ -496,7 +564,16 @@ function test_public_pages_http_smoke_and_html_validity(): void
             assert_contains('data-share-network="' . $net . '"', $detail['body'], 'Detail share bar missing ' . $net);
         }
 
-        // Reader (verify ads are outside #readerCanvas)
+        // Zero-chapter comic detail (disabled button + multibyte UTF-8 meta description)
+        $zeroDetail = smoke_http_get($base . '/comic.php?slug=' . rawurlencode($fixtures['zero_slug']));
+        assert_same(200, $zeroDetail['status'], 'Zero-chapter comic.php should return 200');
+        smoke_assert_valid_html_shell($zeroDetail['body'], 'comic.php (0 chapters)');
+        assert_contains('<button type="button" class="btn btn-block muted" disabled>', $zeroDetail['body']);
+        if (preg_match('/<meta name="description" content="([^"]*)"/', $zeroDetail['body'], $dm) === 1 && function_exists('mb_check_encoding')) {
+            assert_true(mb_check_encoding($dm[1], 'UTF-8'), 'comic.php meta description must remain valid UTF-8');
+        }
+
+        // Reader (verify ads are outside #readerCanvas using DOMDocument/XPath)
         $reader = smoke_http_get($base . '/read.php?chapter_id=' . $fixtures['chapter_id']);
         assert_same(200, $reader['status'], 'read.php should return 200');
         smoke_assert_valid_html_shell($reader['body'], 'read.php');
@@ -505,9 +582,16 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('data-reader-mode="long"', $reader['body']);
         assert_contains('data-reader-mode="paged"', $reader['body']);
         assert_contains('data-reader-width="is-fit"', $reader['body']);
-        if (preg_match('/<div id="readerCanvas"[^>]*>([\s\S]*?)<\/div>/', $reader['body'], $cm) === 1) {
-            assert_false(stripos($cm[1], 'ad-banner') !== false, 'Ads must never appear inside #readerCanvas');
-        }
+        $rDom = new DOMDocument();
+        $rPrev = libxml_use_internal_errors(true);
+        $rDom->loadHTML('<?xml encoding="utf-8" ?>' . $reader['body']);
+        libxml_clear_errors();
+        libxml_use_internal_errors($rPrev);
+        $rXpath = new DOMXPath($rDom);
+        $canvasNodes = $rXpath->query('//*[@id="readerCanvas"]');
+        assert_same(1, $canvasNodes !== false ? $canvasNodes->length : 0, 'Reader must contain exactly one #readerCanvas');
+        $nestedAds = $rXpath->query('//*[@id="readerCanvas"]//*[contains(concat(" ", normalize-space(@class), " "), " ad-banner ")]');
+        assert_same(0, $nestedAds !== false ? $nestedAds->length : 0, 'Ads must never appear inside #readerCanvas');
 
         // Collections
         $cols = smoke_http_get($base . '/collections.php');
@@ -524,6 +608,8 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_same(200, $comm['status'], 'community.php should return 200');
         smoke_assert_valid_html_shell($comm['body'], 'community.php');
         assert_false(stripos($comm['body'], 'Premium') !== false, 'Community must not have Premium category');
+        assert_contains('[Spoiler]', $comm['body'], 'Community feed must mask spoiler blocks');
+        assert_false(stripos($comm['body'], 'rahasia besar') !== false, 'Community feed must not leak raw spoiler text');
 
         $thread = smoke_http_get($base . '/community.php?post=' . $fixtures['post_id']);
         assert_same(200, $thread['status'], 'community.php?post should return 200');
@@ -543,15 +629,27 @@ function test_public_pages_http_smoke_and_html_validity(): void
         smoke_assert_valid_html_shell($userPub['body'], 'user.php?u');
         assert_contains('Iro XP', $userPub['body']);
         assert_contains('Gelar', $userPub['body']);
+        assert_contains('role="progressbar"', $userPub['body']);
         assert_contains('Bookmark', $userPub['body']);
         assert_contains('Postingan', $userPub['body']);
         assert_contains('Komentar', $userPub['body']);
         assert_false(stripos($userPub['body'], $fixtures['email']) !== false, 'Public profile must NEVER leak email address');
 
-        // Contact & Privacy & 404
+        // Contact & Privacy & 404 + invalid CSRF POST guard
         $contact = smoke_http_get($base . '/contact.php');
         assert_same(200, $contact['status'], 'contact.php should return 200');
         smoke_assert_valid_html_shell($contact['body'], 'contact.php');
+
+        $beforeContacts = (int) db()->query('SELECT COUNT(*) FROM contact_messages')->fetchColumn();
+        $badContact = smoke_http_post_form($base . '/contact.php', array(
+            '_csrf' => 'invalid-csrf-token',
+            'email' => $fixtures['email'],
+            'subject' => 'Should Be Rejected',
+            'message' => 'CSRF check message',
+        ), $contact['cookie']);
+        assert_same(302, $badContact['status'], 'contact.php invalid CSRF should redirect');
+        $afterContacts = (int) db()->query('SELECT COUNT(*) FROM contact_messages')->fetchColumn();
+        assert_same($beforeContacts, $afterContacts, 'contact.php invalid CSRF must not insert message');
 
         $privacy = smoke_http_get($base . '/privacy.php');
         assert_same(200, $privacy['status'], 'privacy.php should return 200');
@@ -599,10 +697,27 @@ function test_public_pages_http_smoke_and_html_validity(): void
             assert_same(200, $uRes['status'], 'Auth user.php?tab=' . $uTab . ' should return 200');
             smoke_assert_valid_html_shell($uRes['body'], 'user.php?tab=' . $uTab);
             if ($uTab === 'profile') {
+                assert_contains('role="progressbar"', $uRes['body']);
                 assert_false(stripos($uRes['body'], 'name="bio"') !== false, 'Edit Profile must omit Bio field');
                 assert_false(stripos($uRes['body'], 'social_links') !== false, 'Edit Profile must omit Social Links field');
             }
+            if ($uTab === 'queue') {
+                assert_contains('Mulai Baca Antrean', $uRes['body'], 'Queue tab should render seeded queue item');
+            }
         }
+
+        // Verify invalid CSRF POST on user.php?tab=profile does not mutate DB
+        $badProf = smoke_http_post_form($base . '/user.php?tab=profile', array(
+            '_csrf' => 'invalid-csrf-token',
+            'action' => 'update_profile',
+            'display_name' => 'Hacked Name',
+            'username' => $fixtures['username'],
+            'email' => $fixtures['email'],
+        ), $authCookie);
+        assert_same(302, $badProf['status'], 'user.php invalid CSRF should redirect');
+        $chkName = db()->prepare('SELECT display_name FROM users WHERE id = :id LIMIT 1');
+        $chkName->execute(array(':id' => $fixtures['user_id']));
+        assert_same('Pembaca Smoke', (string) $chkName->fetchColumn(), 'user.php invalid CSRF must not update profile');
     } finally {
         smoke_stop_server($srv['proc'], $srv['pipes'], $srv['logs']);
         smoke_cleanup_fixtures($fixtures);

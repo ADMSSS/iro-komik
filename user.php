@@ -88,7 +88,8 @@ if ($publicUsername !== '') {
               <span class="muted" style="font-size:0.82rem;font-weight:500;">/ <?php echo (int) $rank['next_rank_xp']; ?> XP ke <?php echo e((string) $rank['next_rank_name']); ?></span>
             <?php endif; ?>
           </div>
-          <div class="xp-bar" aria-label="Progres Iro XP">
+          <?php $pubXpPct = (int) round((float) $rank['progress_percent']); ?>
+          <div class="xp-bar" role="progressbar" aria-valuenow="<?php echo $pubXpPct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Progres Iro XP">
             <span style="width:<?php echo number_format((float) $rank['progress_percent'], 1, '.', ''); ?>%;"></span>
           </div>
         </section>
@@ -219,8 +220,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (preg_match('/^[a-zA-Z0-9_.-]{3,30}$/', $username) !== 1) {
                 throw new InvalidArgumentException('Username harus 3–30 karakter (huruf, angka, _, ., -).');
             }
-            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            if ($email === '' || strlen($email) > 180 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                 throw new InvalidArgumentException('Alamat email tidak valid.');
+            }
+            if ($newPassword !== '' && (strlen($newPassword) < 6 || strlen($newPassword) > 255)) {
+                throw new InvalidArgumentException('Kata sandi baru harus 6–255 karakter.');
             }
 
             $dupStmt = $pdo->prepare('SELECT id FROM users WHERE (username = :u OR email = :e) AND id <> :id LIMIT 1');
@@ -229,47 +233,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('Username atau email sudah digunakan akun lain.');
             }
 
-            $avatarPath = (string) ($iroCurrentUser['avatar_path'] ?? '');
-            $bannerPath = (string) ($iroCurrentUser['banner_path'] ?? '');
+            $oldAvatarPath = (string) ($iroCurrentUser['avatar_path'] ?? '');
+            $oldBannerPath = (string) ($iroCurrentUser['banner_path'] ?? '');
+            $avatarPath = $oldAvatarPath;
+            $bannerPath = $oldBannerPath;
+            $newUploadedAbs = array();
+            $oldFilesToRemove = array();
 
-            $uploadDirs = array('avatar' => 'avatars', 'banner' => 'banners');
-            foreach ($uploadDirs as $field => $subDir) {
-                if (isset($_FILES[$field]) && is_array($_FILES[$field]) && ($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                    $chk = validate_image_upload($_FILES[$field], 5 * 1024 * 1024, true);
-                    if (!$chk['ok']) {
-                        throw new InvalidArgumentException((string) $chk['error']);
-                    }
-                    $relDir = 'uploads/' . $subDir;
-                    $absDir = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $subDir;
-                    if (!is_dir($absDir)) {
-                        mkdir($absDir, 0755, true);
-                    }
-                    $filename = $uid . '_' . bin2hex(random_bytes(8)) . '.' . $chk['ext'];
-                    if (!move_uploaded_file((string) $_FILES[$field]['tmp_name'], $absDir . DIRECTORY_SEPARATOR . $filename)) {
-                        throw new RuntimeException('Gagal menyimpan file gambar.');
-                    }
-                    if ($field === 'avatar') {
-                        $avatarPath = $relDir . '/' . $filename;
-                    } else {
-                        $bannerPath = $relDir . '/' . $filename;
+            try {
+                $uploadDirs = array('avatar' => 'avatars', 'banner' => 'banners');
+                foreach ($uploadDirs as $field => $subDir) {
+                    if (isset($_FILES[$field]) && is_array($_FILES[$field]) && ($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                        $chk = validate_image_upload($_FILES[$field], 5 * 1024 * 1024, true);
+                        if (!$chk['ok']) {
+                            throw new InvalidArgumentException((string) $chk['error']);
+                        }
+                        $relDir = 'uploads/' . $subDir;
+                        $absDir = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $subDir;
+                        if (!is_dir($absDir)) {
+                            mkdir($absDir, 0755, true);
+                        }
+                        $filename = $uid . '_' . bin2hex(random_bytes(8)) . '.' . $chk['ext'];
+                        $destAbs = $absDir . DIRECTORY_SEPARATOR . $filename;
+                        if (!move_uploaded_file((string) $_FILES[$field]['tmp_name'], $destAbs)) {
+                            throw new RuntimeException('Gagal menyimpan file gambar.');
+                        }
+                        $newUploadedAbs[] = $destAbs;
+                        if ($field === 'avatar') {
+                            if ($oldAvatarPath !== '' && strpos($oldAvatarPath, 'uploads/avatars/') === 0) {
+                                $oldFilesToRemove[] = array('base' => $absDir, 'rel' => $oldAvatarPath);
+                            }
+                            $avatarPath = $relDir . '/' . $filename;
+                        } else {
+                            if ($oldBannerPath !== '' && strpos($oldBannerPath, 'uploads/banners/') === 0) {
+                                $oldFilesToRemove[] = array('base' => $absDir, 'rel' => $oldBannerPath);
+                            }
+                            $bannerPath = $relDir . '/' . $filename;
+                        }
                     }
                 }
+
+                if ($newPassword !== '') {
+                    $hash = password_hash($newPassword, PASSWORD_DEFAULT);
+                    $upd = $pdo->prepare(
+                        'UPDATE users SET display_name = :d, username = :u, email = :e, avatar_path = :a, banner_path = :b, password_hash = :p WHERE id = :id'
+                    );
+                    $upd->execute(array(':d' => $displayName, ':u' => $username, ':e' => $email, ':a' => $avatarPath, ':b' => $bannerPath, ':p' => $hash, ':id' => $uid));
+                } else {
+                    $upd = $pdo->prepare(
+                        'UPDATE users SET display_name = :d, username = :u, email = :e, avatar_path = :a, banner_path = :b WHERE id = :id'
+                    );
+                    $upd->execute(array(':d' => $displayName, ':u' => $username, ':e' => $email, ':a' => $avatarPath, ':b' => $bannerPath, ':id' => $uid));
+                }
+            } catch (Throwable $e) {
+                foreach ($newUploadedAbs as $tmpAbs) {
+                    if (is_file($tmpAbs)) {
+                        @unlink($tmpAbs);
+                    }
+                }
+                throw $e;
             }
 
-            if ($newPassword !== '') {
-                if (strlen($newPassword) < 6) {
-                    throw new InvalidArgumentException('Kata sandi baru minimal 6 karakter.');
+            foreach ($oldFilesToRemove as $oldSpec) {
+                $baseReal = realpath($oldSpec['base']);
+                $candidateReal = realpath(__DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $oldSpec['rel']));
+                if (
+                    $baseReal !== false
+                    && $candidateReal !== false
+                    && strpos($candidateReal, $baseReal . DIRECTORY_SEPARATOR) === 0
+                    && is_file($candidateReal)
+                ) {
+                    @unlink($candidateReal);
                 }
-                $hash = password_hash($newPassword, PASSWORD_DEFAULT);
-                $upd = $pdo->prepare(
-                    'UPDATE users SET display_name = :d, username = :u, email = :e, avatar_path = :a, banner_path = :b, password_hash = :p WHERE id = :id'
-                );
-                $upd->execute(array(':d' => $displayName, ':u' => $username, ':e' => $email, ':a' => $avatarPath, ':b' => $bannerPath, ':p' => $hash, ':id' => $uid));
-            } else {
-                $upd = $pdo->prepare(
-                    'UPDATE users SET display_name = :d, username = :u, email = :e, avatar_path = :a, banner_path = :b WHERE id = :id'
-                );
-                $upd->execute(array(':d' => $displayName, ':u' => $username, ':e' => $email, ':a' => $avatarPath, ':b' => $bannerPath, ':id' => $uid));
             }
 
             $_SESSION['user'] = sanitize_session_account(array_merge($iroCurrentUser, array(
@@ -355,7 +390,8 @@ require __DIR__ . '/includes/navbar.php';
           <span class="badge badge-accent"><?php echo e((string) $rankInfo['rank_name']); ?></span>
         </div>
         <div style="font-size:1.2rem;font-weight:800;margin-top:6px;"><?php echo (int) $meRow['iro_xp']; ?> XP</div>
-        <div class="xp-bar"><span style="width:<?php echo number_format((float) $rankInfo['progress_percent'], 1, '.', ''); ?>%;"></span></div>
+        <?php $myXpPct = (int) round((float) $rankInfo['progress_percent']); ?>
+        <div class="xp-bar" role="progressbar" aria-valuenow="<?php echo $myXpPct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Progres Iro XP"><span style="width:<?php echo number_format((float) $rankInfo['progress_percent'], 1, '.', ''); ?>%;"></span></div>
       </div>
       <div class="panel">
         <strong>Gelar Terbuka</strong>
@@ -476,14 +512,14 @@ require __DIR__ . '/includes/navbar.php';
     <div class="queue-toolbar">
       <span><strong><?php echo count($queueItems); ?> / <?php echo UserLibraryModel::MAX_QUEUE_SIZE; ?></strong> chapter dalam antrean baca</span>
       <?php if (count($queueItems) > 0): ?>
-        <span style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn btn-primary btn-sm" href="<?php echo e(base_url('read.php?chapter_id=' . (int) $queueItems[0]['chapter_id'] . '&queue=1')); ?>">Mulai Baca Antrean</a>
           <form action="<?php echo e(base_url('user.php?tab=queue')); ?>" method="post">
             <input type="hidden" name="_csrf" value="<?php echo e($iroCsrfToken); ?>">
             <input type="hidden" name="action" value="queue_clear">
             <button type="submit" class="btn btn-sm btn-danger">Kosongkan</button>
           </form>
-        </span>
+        </div>
       <?php endif; ?>
     </div>
     <?php if (count($queueItems) === 0): ?>

@@ -52,7 +52,7 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
           </svg>
           <span class="notif-dot" data-notif-dot<?php echo $unreadTotal > 0 ? '' : ' hidden'; ?>></span>
         </button>
-        <div class="dropdown-panel dropdown-right notif-popup" id="notifPopup" aria-label="Daftar notifikasi">
+        <div class="dropdown-panel dropdown-right notif-popup" id="notifPopup" role="region" aria-label="Daftar notifikasi">
           <div class="notif-head">
             <strong>Notifikasi</strong>
             <button type="button" class="section-link" data-notif-mark-all>Tandai semua dibaca</button>

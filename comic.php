@@ -89,7 +89,7 @@ $trackerLabels = array(
 
 $pageTitle = (string) $comic['title'] . ' — Iro Komik';
 $pageDescription = trim((string) ($comic['synopsis'] ?? '')) !== ''
-    ? substr(trim((string) $comic['synopsis']), 0, 155)
+    ? iro_excerpt_utf8((string) $comic['synopsis'], 155)
     : 'Baca ' . (string) $comic['title'] . ' Bahasa Indonesia di Iro Komik.';
 $bodyClass = 'page-detail';
 $activeNav = 'browse';
@@ -120,7 +120,7 @@ require __DIR__ . '/includes/navbar.php';
           <?php if ($startChapter !== null): ?>
             <a class="btn btn-primary btn-block" href="<?php echo e(base_url('read.php?chapter_id=' . $startChapter)); ?>"><?php echo e($startLabel); ?></a>
           <?php else: ?>
-            <span class="btn btn-block muted" aria-disabled="true"><?php echo e($startLabel); ?></span>
+            <button type="button" class="btn btn-block muted" disabled><?php echo e($startLabel); ?></button>
           <?php endif; ?>
 
           <div style="position:relative;">
@@ -141,7 +141,7 @@ require __DIR__ . '/includes/navbar.php';
             <button type="button" class="btn btn-sm<?php echo !empty($userState['notify_enabled']) ? ' btn-primary' : ''; ?>" data-toggle-notify>Notif</button>
             <div style="position:relative;">
               <button type="button" class="btn btn-sm btn-block" data-dropdown-toggle="collectionDropdown">Koleksi +</button>
-              <div class="dropdown-panel dropdown-right" id="collectionDropdown" style="width:270px;padding:10px;" aria-label="Tambahkan ke koleksi">
+              <div class="dropdown-panel dropdown-right" id="collectionDropdown" style="width:270px;padding:10px;" role="region" aria-label="Tambahkan ke koleksi">
                 <?php if ($iroCurrentUser === null): ?>
                   <p class="muted" style="font-size:0.84rem;margin:0 0 8px;">Masuk untuk menyimpan komik ke koleksimu.</p>
                   <button type="button" class="btn btn-primary btn-sm btn-block" data-modal-open="authModal" data-auth-mode="login">Masuk</button>
@@ -275,11 +275,11 @@ require __DIR__ . '/includes/navbar.php';
       </div>
     </section>
 
-    <div class="mobile-quick-tabs" style="margin-top:16px;" aria-label="Akses cepat seluler">
+    <nav class="mobile-quick-tabs" style="margin-top:16px;" aria-label="Akses cepat seluler">
       <a class="btn btn-sm" href="#detailInfo"># Detail Komik</a>
       <button type="button" class="btn btn-sm" data-quick-tab="comments">Komentar</button>
       <button type="button" class="btn btn-sm" data-quick-tab="reviews">Review</button>
-    </div>
+    </nav>
 
     <?php if (count($similarComics) > 0): ?>
       <section class="row-carousel" data-carousel="row" style="margin-top:24px;" aria-label="Komik serupa">
@@ -300,10 +300,10 @@ require __DIR__ . '/includes/navbar.php';
     <?php endif; ?>
 
     <section style="margin-top:26px;" aria-label="Chapter, ulasan, dan komentar">
-      <div class="detail-tabs" role="tablist">
-        <button type="button" class="detail-tab is-active" data-detail-tab="chapters" role="tab">Chapter (<?php echo (int) $chaptersPage['total']; ?>)</button>
-        <button type="button" class="detail-tab" data-detail-tab="reviews" role="tab">Review (<?php echo (int) $verdictSummary['total']; ?>)</button>
-        <button type="button" class="detail-tab" data-detail-tab="comments" role="tab">Komentar (<?php echo $commentCount; ?>)</button>
+      <div class="detail-tabs" role="tablist" aria-label="Bagian detail komik">
+        <button type="button" class="detail-tab is-active" data-detail-tab="chapters" role="tab" aria-selected="true" aria-controls="tabChapters">Chapter (<?php echo (int) $chaptersPage['total']; ?>)</button>
+        <button type="button" class="detail-tab" data-detail-tab="reviews" role="tab" aria-selected="false" aria-controls="tabReviews">Review (<?php echo (int) $verdictSummary['total']; ?>)</button>
+        <button type="button" class="detail-tab" data-detail-tab="comments" role="tab" aria-selected="false" aria-controls="tabComments">Komentar (<?php echo $commentCount; ?>)</button>
       </div>
 
       <div id="tabChapters" role="tabpanel">
@@ -396,6 +396,18 @@ require __DIR__ . '/includes/navbar.php';
             <button type="button" class="btn btn-primary btn-sm" data-modal-open="authModal" data-auth-mode="login">Masuk</button>
           </div>
         <?php endif; ?>
+        <div class="chapter-toolbar" style="justify-content:space-between;">
+          <div class="chip-row" role="group" aria-label="Filter ulasan">
+            <button type="button" class="chip is-active" data-review-filter="all">Semua</button>
+            <button type="button" class="chip" data-review-filter="recommended">Direkomendasikan</button>
+            <button type="button" class="chip" data-review-filter="mixed">Campuran</button>
+            <button type="button" class="chip" data-review-filter="not_recommended">Tidak disarankan</button>
+          </div>
+          <div class="tab-pills" role="group" aria-label="Urutkan ulasan">
+            <button type="button" class="tab-pill is-active" data-review-sort="helpful">Paling membantu</button>
+            <button type="button" class="tab-pill" data-review-sort="newest">Terbaru</button>
+          </div>
+        </div>
         <div id="reviewsContainer"></div>
       </div>
 
