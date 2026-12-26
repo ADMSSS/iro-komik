@@ -1,0 +1,16 @@
+.superpowers/
+config/env.php
+uploads/comics/*
+!uploads/comics/.gitkeep
+uploads/covers/*
+!uploads/covers/.gitkeep
+uploads/avatars/*
+!uploads/avatars/.gitkeep
+uploads/banners/*
+!uploads/banners/.gitkeep
+uploads/ads/*
+!uploads/ads/.gitkeep
+cache/
+*.log
+.DS_Store
+Thumbs.db
