@@ -78,16 +78,16 @@ require __DIR__ . '/includes/navbar.php';
 <main id="mainContent">
   <div class="reader-bar">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <a class="btn btn-sm" href="<?php echo e($comicUrl); ?>">&larr; <?php echo e((string) $chapter['comic_title']); ?></a>
+      <a class="btn btn-sm" href="<?php echo e($comicUrl); ?>"><?php echo e((string) $chapter['comic_title']); ?></a>
       <h1 style="margin:0;font-size:1rem;">Ch. <?php echo e($chapterLabel); ?><?php echo trim((string) $chapter['title']) !== '' ? ' — ' . e((string) $chapter['title']) : ''; ?></h1>
     </div>
 
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
       <?php if ($prevId !== null): ?>
-        <a class="btn btn-sm" href="<?php echo e(base_url('read.php?chapter_id=' . $prevId)); ?>" aria-label="Chapter sebelumnya">&lsaquo;</a>
+        <a class="btn btn-sm reader-ch-arrow" href="<?php echo e(base_url('read.php?chapter_id=' . $prevId)); ?>" aria-label="Chapter sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></a>
       <?php endif; ?>
       <label class="sr-only" for="readerChapterSelect">Pilih chapter</label>
-      <select class="select" id="readerChapterSelect" style="width:auto;min-height:32px;padding:2px 10px;font-size:0.84rem;">
+      <select class="select" id="readerChapterSelect" style="width:auto;min-height:36px;padding:2px 10px;font-size:0.84rem;">
         <?php foreach ($allChapters as $opt): ?>
           <?php $optUrl = base_url('read.php?chapter_id=' . (int) $opt['id']); ?>
           <option value="<?php echo e($optUrl); ?>"<?php echo (int) $opt['id'] === $chapterId ? ' selected' : ''; ?>>
@@ -96,7 +96,7 @@ require __DIR__ . '/includes/navbar.php';
         <?php endforeach; ?>
       </select>
       <?php if ($nextId !== null): ?>
-        <a class="btn btn-sm" href="<?php echo e(base_url('read.php?chapter_id=' . $nextId)); ?>" aria-label="Chapter berikutnya">&rsaquo;</a>
+        <a class="btn btn-sm reader-ch-arrow" href="<?php echo e(base_url('read.php?chapter_id=' . $nextId)); ?>" aria-label="Chapter berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></a>
       <?php endif; ?>
       <button type="button" class="btn btn-sm btn-danger" data-report-comic="<?php echo $comicId; ?>" data-report-chapter="<?php echo $chapterId; ?>">Laporan</button>
     </div>
@@ -142,7 +142,7 @@ require __DIR__ . '/includes/navbar.php';
       <?php if ($prevId !== null): ?>
         <a class="btn" href="<?php echo e(base_url('read.php?chapter_id=' . $prevId)); ?>">&laquo; Chapter Sebelumnya</a>
       <?php endif; ?>
-      <a class="btn" href="<?php echo e($comicUrl); ?>">Kembali ke Detail</a>
+      <a class="btn" href="<?php echo e($comicUrl); ?>">Detail</a>
       <?php if ($isQueueMode && $iroCurrentUser !== null): ?>
         <button type="button" class="btn btn-primary" data-queue-next>Lanjut Antrean &raquo;</button>
       <?php elseif ($nextId !== null): ?>
