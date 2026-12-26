@@ -254,6 +254,12 @@ function test_api_auth_contracts(): void
     $userIds[] = $admin['id'];
     $userIds[] = $super['id'];
 
+    // Ensure starter active-account mission exists regardless of test run order
+    db()->exec(
+        "INSERT IGNORE INTO title_missions (code, label, description, tier, condition_type, condition_target, threshold, is_active)
+         VALUES ('early_reader', 'Pembaca Awal', 'Aktif sebagai pembaca terdaftar di Iro Komik.', 'common', 'account_active', '', 1, 1)"
+    );
+
     try {
         $csrf = api_test_make_csrf();
 

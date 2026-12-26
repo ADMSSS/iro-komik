@@ -112,6 +112,7 @@ function admin_render_header(string $title, string $activeNav, array $admin): vo
     $navSuper = array(
         'announcements' => array('label' => 'Pengumuman & Strip', 'href' => 'announcements.php'),
         'ads_banner' => array('label' => 'Spotlight & Iklan', 'href' => 'ads_banner.php'),
+        'titles' => array('label' => 'Misi & Gelar', 'href' => 'titles.php'),
         'users' => array('label' => 'User & Staf Admin', 'href' => 'users.php'),
         'settings' => array('label' => 'Maintenance & API', 'href' => 'settings.php'),
     );
@@ -124,9 +125,9 @@ function admin_render_header(string $title, string $activeNav, array $admin): vo
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title><?php echo e($title); ?> — Panel Admin Iro Komik</title>
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/themes.css')); ?>">
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/app.css')); ?>">
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/admin.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/admin.css')); ?>">
 </head>
 <body class="admin-body">
   <div class="admin-shell">
@@ -191,7 +192,7 @@ function admin_render_footer(): void
       </main>
     </div>
   </div>
-  <script src="<?php echo e(base_url('assets/js/admin.js')); ?>" defer></script>
+  <script src="<?php echo e(asset_url('assets/js/admin.js')); ?>" defer></script>
 </body>
 </html>
 <?php

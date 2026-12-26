@@ -495,6 +495,7 @@ function test_schema_tables_constraints_and_settings(): void
     $expectedTables = array(
         'users',
         'user_titles',
+        'title_missions',
         'genres',
         'tags',
         'formats',
@@ -531,7 +532,7 @@ function test_schema_tables_constraints_and_settings(): void
     );
 
     $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    assert_same(35, count($tables), 'Schema must define exactly 35 tables');
+    assert_same(36, count($tables), 'Schema must define exactly 36 tables');
     foreach ($expectedTables as $tableName) {
         assert_true(in_array($tableName, $tables, true), 'Missing table: ' . $tableName);
     }

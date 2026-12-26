@@ -359,6 +359,7 @@ if ($meRow === false || (string) ($meRow['status'] ?? '') !== 'active') {
 
 $rankInfo = GamificationModel::getRankInfo((int) $meRow['iro_xp']);
 $myTitles = GamificationModel::syncTitles($uid);
+$myMissions = $tab === 'profile' ? GamificationModel::getUserMissionProgress($uid) : array();
 $folderLabels = iro_folder_labels();
 $pageTitle = 'Akun & Pustaka Saya — Iro Komik';
 $pageDescription = 'Kelola profil pembaca, judul yang diikuti, riwayat baca, antrean baca, koleksi, dan notifikasi.';
@@ -401,15 +402,45 @@ require __DIR__ . '/includes/navbar.php';
         <strong>Gelar Terbuka</strong>
         <div class="chip-row" style="margin-top:8px;">
           <?php if (count($myTitles) === 0): ?>
-            <span class="muted" style="font-size:0.84rem;">Mulai membaca untuk membuka gelar.</span>
+            <span class="muted" style="font-size:0.84rem;">Selesaikan misi gelar di bawah untuk membuka gelar.</span>
           <?php else: ?>
             <?php foreach ($myTitles as $mt): ?>
-              <span class="badge badge-accent"><?php echo e((string) $mt['label']); ?></span>
+              <?php $mtCls = $mt['tier'] === 'epic' ? 'badge-gold' : ($mt['tier'] === 'rare' ? 'badge-accent' : ''); ?>
+              <span class="badge <?php echo $mtCls; ?>"><?php echo e((string) $mt['label']); ?></span>
             <?php endforeach; ?>
           <?php endif; ?>
         </div>
       </div>
     </div>
+
+    <?php if (count($myMissions) > 0): ?>
+      <section class="panel" style="margin-bottom:18px;" aria-label="Misi gelar aktif">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 style="margin:0;font-size:1.02rem;">Misi Gelar</h2>
+          <span class="muted" style="font-size:0.8rem;">Dikelola khusus oleh Super Admin</span>
+        </div>
+        <div class="form-grid-2" style="gap:10px;">
+          <?php foreach ($myMissions as $ms): ?>
+            <?php
+              $msCls = $ms['tier'] === 'epic' ? 'badge-gold' : ($ms['tier'] === 'rare' ? 'badge-accent' : '');
+              $msPct = (int) round((float) $ms['progress_percent']);
+            ?>
+            <div style="padding:12px;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="badge <?php echo $msCls; ?>"><?php echo e((string) $ms['label']); ?></span>
+                <span style="font-size:0.78rem;font-weight:700;color:<?php echo $ms['is_unlocked'] ? 'var(--accent)' : 'var(--text-muted)'; ?>;">
+                  <?php echo $ms['is_unlocked'] ? 'Terbuka' : ((int) $ms['current_value'] . ' / ' . (int) $ms['threshold']); ?>
+                </span>
+              </div>
+              <div class="muted" style="font-size:0.8rem;margin-top:6px;"><?php echo e((string) $ms['description']); ?></div>
+              <div class="xp-bar" style="margin-top:8px;" role="progressbar" aria-valuenow="<?php echo $msPct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Progres misi <?php echo e((string) $ms['label']); ?>">
+                <span style="width:<?php echo number_format((float) $ms['progress_percent'], 1, '.', ''); ?>%;"></span>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </section>
+    <?php endif; ?>
 
     <form class="panel" action="<?php echo e(base_url('user.php?tab=profile')); ?>" method="post" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="<?php echo e($iroCsrfToken); ?>">

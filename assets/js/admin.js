@@ -300,6 +300,35 @@
     });
   }
 
+  function initTitleMissionForm() {
+    var form = qs('#titleMissionForm');
+    if (!form) return;
+    var typeSel = qs('#missionCondType', form);
+    var genreWrap = qs('#missionGenreWrap', form);
+    var genreSel = qs('#missionGenre', form);
+    var comicTypeWrap = qs('#missionComicTypeWrap', form);
+    var thresholdWrap = qs('#missionThresholdWrap', form);
+    var thresholdInput = qs('#missionThreshold', form);
+    if (!typeSel) return;
+
+    function syncFields() {
+      var opt = typeSel.options[typeSel.selectedIndex];
+      var kind = opt ? (opt.getAttribute('data-target-kind') || 'none') : 'none';
+      var isAccountActive = typeSel.value === 'account_active';
+      if (genreWrap) genreWrap.hidden = kind !== 'genre';
+      if (genreSel) genreSel.required = kind === 'genre';
+      if (comicTypeWrap) comicTypeWrap.hidden = kind !== 'comic_type';
+      if (thresholdWrap) thresholdWrap.hidden = isAccountActive;
+      if (thresholdInput) {
+        thresholdInput.required = !isAccountActive;
+        if (isAccountActive) thresholdInput.value = '1';
+      }
+    }
+
+    typeSel.addEventListener('change', syncFields);
+    syncFields();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initConfirmForms();
     initSidebarToggle();
@@ -307,5 +336,6 @@
     initChapterUploader();
     initTrackerPanel();
     initSpotlightOrder();
+    initTitleMissionForm();
   });
 })();

@@ -37,6 +37,7 @@ TRUNCATE TABLE comics;
 TRUNCATE TABLE formats;
 TRUNCATE TABLE tags;
 TRUNCATE TABLE genres;
+TRUNCATE TABLE title_missions;
 TRUNCATE TABLE user_titles;
 TRUNCATE TABLE users;
 TRUNCATE TABLE site_settings;
@@ -77,6 +78,16 @@ INSERT INTO users (id, username, display_name, email, password_hash, role, avata
 INSERT INTO users (id, username, display_name, email, password_hash, role, avatar_path, banner_path, iro_xp, status, created_at) VALUES (2, 'admin_editor', 'Sinta Wijaya', 'admin@irokomik.local', '$2y$10$cw8ljFxwwb0aMN9ZOrq91uGUkkzCr92Uz5rS.OT9PGTLNdMbekEea', 'admin', 'uploads/seed/avatars/admin_editor.svg', 'uploads/seed/banners/admin_editor.svg', 1650, 'active', DATE_SUB(NOW(), INTERVAL 33 DAY));
 INSERT INTO users (id, username, display_name, email, password_hash, role, avatar_path, banner_path, iro_xp, status, created_at) VALUES (3, 'pembaca', 'Arief Santoso', 'pembaca@irokomik.local', '$2y$10$qkbOLga.uZPwH0zXdR3f0u2sXW3Q2hV1XRvQhZgUlb7zsjD/eTXIa', 'user', 'uploads/seed/avatars/pembaca.svg', 'uploads/seed/banners/pembaca.svg', 740, 'active', DATE_SUB(NOW(), INTERVAL 27 DAY));
 INSERT INTO users (id, username, display_name, email, password_hash, role, avatar_path, banner_path, iro_xp, status, created_at) VALUES (4, 'nadiam', 'Nadia Maharani', 'nadiam@irokomik.local', '$2y$10$rWoQQh8YVlqlNjSFvQfDZu9qZWToBsikMY2vyUaZeRBmUbrbuWT4G', 'user', 'uploads/seed/avatars/nadiam.svg', 'uploads/seed/banners/nadiam.svg', 560, 'active', DATE_SUB(NOW(), INTERVAL 21 DAY));
+
+-- Title Missions (Misi Gelar — hanya dikelola oleh Super Admin)
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (1, 'early_reader', 'Pembaca Awal', 'Aktif sebagai pembaca terdaftar di Iro Komik.', 'common', 'account_active', '', 1, 1, 1);
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (2, 'archive_keeper', 'Penjaga Arsip', 'Simpan minimal 5 judul komik ke pustaka pribadi.', 'uncommon', 'bookmarks_total', '', 5, 1, 1);
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (3, 'sharp_critic', 'Pengulas Tajam', 'Tulis minimal 1 ulasan komik untuk membantu pembaca lain.', 'uncommon', 'reviews_total', '', 1, 1, 1);
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (4, 'community_voice', 'Suara Komunitas', 'Buat minimal 1 postingan komunitas atau 5 komentar publik.', 'rare', 'community_activity', '', 5, 1, 1);
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (5, 'marathon_50', 'Maraton 50 Bab', 'Baca minimal 50 bab komik di Iro Komik.', 'rare', 'chapters_read', '', 50, 1, 1);
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (6, 'marathon_100', 'Maraton 100 Bab', 'Baca minimal 100 bab komik di Iro Komik.', 'epic', 'chapters_read', '', 100, 1, 1);
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (7, 'manhwa_fan', 'Pecinta Manhwa', 'Simpan minimal 3 judul bertipe Manhwa ke pustaka.', 'uncommon', 'bookmarks_type', 'manhwa', 3, 1, 1);
+INSERT INTO title_missions (id, code, label, description, tier, condition_type, condition_target, threshold, is_active, created_by) VALUES (8, 'action_master_100', 'Legenda Aksi', 'Baca minimal 100 judul komik bergenre Action.', 'epic', 'comics_read_genre', 'action', 100, 1, 1);
 
 -- User Titles (Gelar)
 INSERT INTO user_titles (user_id, code, label, tier, unlocked_at) VALUES (1, 'early_reader', 'Pembaca Awal', 'common', DATE_SUB(NOW(), INTERVAL 10 DAY));

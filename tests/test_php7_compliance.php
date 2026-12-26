@@ -334,6 +334,12 @@ function test_seed_sql_imports_cleanly_and_is_consistent(): void
         )->fetchColumn();
         assert_same(0, $pollMismatch, 'Poll option votes_count must match community_poll_votes');
 
+        // Seeded Super Admin title missions consistency
+        assert_true(
+            (int) $pdo->query('SELECT COUNT(*) FROM title_missions WHERE is_active = 1')->fetchColumn() >= 8,
+            'Expected >= 8 active Super Admin title missions in seed.sql'
+        );
+
         // Required site_settings
         get_all_settings(true);
         assert_same('0', get_setting('maintenance_mode', '1'));

@@ -1,4 +1,4 @@
--- Iro Komik (v1 UAS) - Complete MySQL Schema (35 tables)
+-- Iro Komik (v1 UAS) - Complete MySQL Schema (36 tables)
 -- Engine: InnoDB | Charset: utf8mb4_unicode_ci
 
 SET NAMES utf8mb4;
@@ -32,6 +32,39 @@ CREATE TABLE IF NOT EXISTS user_titles (
     PRIMARY KEY (id),
     UNIQUE KEY uq_user_titles_user_code (user_id, code),
     CONSTRAINT fk_user_titles_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS title_missions (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(64) NOT NULL,
+    label VARCHAR(100) NOT NULL,
+    description VARCHAR(255) NOT NULL DEFAULT '',
+    tier ENUM('common','uncommon','rare','epic') NOT NULL DEFAULT 'common',
+    condition_type ENUM(
+        'account_active',
+        'chapters_read',
+        'comics_read_genre',
+        'chapters_read_genre',
+        'comics_read_type',
+        'bookmarks_total',
+        'bookmarks_type',
+        'bookmarks_genre',
+        'reviews_total',
+        'posts_total',
+        'comments_total',
+        'community_activity',
+        'iro_xp_min'
+    ) NOT NULL,
+    condition_target VARCHAR(64) NOT NULL DEFAULT '',
+    threshold INT UNSIGNED NOT NULL DEFAULT 1,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_title_missions_code (code),
+    KEY idx_title_missions_active (is_active, id),
+    CONSTRAINT fk_title_missions_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS genres (

@@ -297,6 +297,11 @@ function test_social_reviews_summary_and_comments_spoiler_reply_votes(): void
     social_test_load();
     social_test_reset_db();
 
+    db()->exec(
+        "INSERT IGNORE INTO title_missions (code, label, description, tier, condition_type, condition_target, threshold, is_active)
+         VALUES ('sharp_critic', 'Pengulas Tajam', 'Tulis minimal 1 ulasan komik.', 'uncommon', 'reviews_total', '', 1, 1)"
+    );
+
     $u1 = social_test_insert_user('reviewer1', 'r1@example.test');
     $u2 = social_test_insert_user('reviewer2', 'r2@example.test');
     $u3 = social_test_insert_user('commenter', 'c1@example.test');

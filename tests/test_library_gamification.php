@@ -230,7 +230,19 @@ function test_library_gamification_php7_compatibility_and_interface(): void
         assert_true(method_exists('UserLibraryModel', $m), 'Missing UserLibraryModel::' . $m);
     }
 
-    $gamMethods = array('awardXp', 'getRankInfo', 'syncTitles', 'getPublicProfile');
+    $gamMethods = array(
+        'awardXp',
+        'getRankInfo',
+        'describeMission',
+        'listMissions',
+        'getMissionById',
+        'saveMission',
+        'toggleMission',
+        'deleteMission',
+        'syncTitles',
+        'getUserMissionProgress',
+        'getPublicProfile',
+    );
     foreach ($gamMethods as $m) {
         assert_true(method_exists('GamificationModel', $m), 'Missing GamificationModel::' . $m);
     }
@@ -590,10 +602,40 @@ function test_library_queue_cap_30_review_focus_2_and_operations(): void
     }
 }
 
+function lib_test_ensure_starter_missions(): void
+{
+    $pdo = db();
+    $starters = array(
+        array('early_reader', 'Pembaca Awal', 'Aktif sebagai pembaca terdaftar di Iro Komik.', 'common', 'account_active', '', 1),
+        array('archive_keeper', 'Penjaga Arsip', 'Simpan minimal 5 judul komik ke pustaka pribadi.', 'uncommon', 'bookmarks_total', '', 5),
+        array('sharp_critic', 'Pengulas Tajam', 'Tulis minimal 1 ulasan komik.', 'uncommon', 'reviews_total', '', 1),
+        array('community_voice', 'Suara Komunitas', 'Buat minimal 1 postingan komunitas atau 5 komentar publik.', 'rare', 'community_activity', '', 5),
+        array('marathon_50', 'Maraton 50 Bab', 'Baca minimal 50 bab komik.', 'rare', 'chapters_read', '', 50),
+        array('marathon_100', 'Maraton 100 Bab', 'Baca minimal 100 bab komik.', 'epic', 'chapters_read', '', 100),
+        array('manhwa_fan', 'Pecinta Manhwa', 'Simpan minimal 3 judul bertipe Manhwa ke pustaka.', 'uncommon', 'bookmarks_type', 'manhwa', 3),
+    );
+    $stmt = $pdo->prepare(
+        'INSERT IGNORE INTO title_missions (code, label, description, tier, condition_type, condition_target, threshold, is_active)
+         VALUES (:c, :l, :d, :t, :ct, :tg, :th, 1)'
+    );
+    foreach ($starters as $row) {
+        $stmt->execute(array(
+            ':c' => $row[0],
+            ':l' => $row[1],
+            ':d' => $row[2],
+            ':t' => $row[3],
+            ':ct' => $row[4],
+            ':tg' => $row[5],
+            ':th' => $row[6],
+        ));
+    }
+}
+
 function test_gamification_ranks_titles_and_public_profile_privacy(): void
 {
     lib_test_load();
     lib_test_reset_db();
+    lib_test_ensure_starter_missions();
 
     try {
         // Verify exact rank thresholds
@@ -793,6 +835,159 @@ function test_gamification_ranks_titles_and_public_profile_privacy(): void
         assert_true(strpos($json, $publicCollectionComment) !== false, 'Public profile must retain public collection comment');
         assert_false(strpos($json, $secretNotif) !== false, 'Public profile leaked notification');
     } finally {
+        lib_test_reset_db();
+    }
+}
+
+function test_gamification_super_admin_title_missions_and_genre_rules(): void
+{
+    lib_test_load();
+    lib_test_reset_db();
+
+    $pdo = db();
+    $createdMissionIds = array();
+
+    try {
+        $superAdmin = array(
+            'id' => lib_test_insert_user('tm_super', 'tm_super@example.com', array('role' => 'super_admin')),
+            'role' => 'super_admin',
+            'status' => 'active',
+        );
+        $plainAdmin = array(
+            'id' => lib_test_insert_user('tm_admin', 'tm_admin@example.com', array('role' => 'admin')),
+            'role' => 'admin',
+            'status' => 'active',
+        );
+        $readerId = lib_test_insert_user('tm_reader', 'tm_reader@example.com', array('role' => 'user', 'iro_xp' => 250));
+        $readerActor = array('id' => $readerId, 'role' => 'user', 'status' => 'active');
+
+        // Ensure 'action' genre exists
+        $pdo->exec("INSERT IGNORE INTO genres (name, slug) VALUES ('Action', 'action')");
+        $actionGenreId = (int) $pdo->query("SELECT id FROM genres WHERE slug = 'action' LIMIT 1")->fetchColumn();
+        assert_true($actionGenreId > 0, 'Action genre must exist');
+
+        // Plain admin and regular user MUST be rejected (403 RuntimeException)
+        assert_throws(RuntimeException::class, static function () use ($plainAdmin): void {
+            GamificationModel::saveMission($plainAdmin, array(
+                'label' => 'Ilegal Admin',
+                'tier' => 'rare',
+                'condition_type' => 'comics_read_genre',
+                'condition_target_genre' => 'action',
+                'threshold' => 10,
+                'is_active' => 1,
+            ));
+        }, 'Plain admin must not create title missions');
+
+        assert_throws(RuntimeException::class, static function () use ($readerActor): void {
+            GamificationModel::saveMission($readerActor, array(
+                'label' => 'Ilegal User',
+                'tier' => 'common',
+                'condition_type' => 'chapters_read',
+                'threshold' => 5,
+                'is_active' => 1,
+            ));
+        }, 'Regular user must not create title missions');
+
+        // Super Admin creates genre-reading mission: read 2 distinct Action comics
+        $genreMissionId = GamificationModel::saveMission($superAdmin, array(
+            'code' => 'test_action_2_titles',
+            'label' => 'Jagoan Aksi',
+            'tier' => 'epic',
+            'condition_type' => 'comics_read_genre',
+            'condition_target_genre' => 'action',
+            'threshold' => 2,
+            'is_active' => 1,
+        ));
+        $createdMissionIds[] = $genreMissionId;
+        assert_true($genreMissionId > 0);
+
+        // Super Admin creates XP mission
+        $xpMissionId = GamificationModel::saveMission($superAdmin, array(
+            'code' => 'test_xp_200',
+            'label' => 'Penjelajah XP',
+            'tier' => 'rare',
+            'condition_type' => 'iro_xp_min',
+            'threshold' => 200,
+            'is_active' => 1,
+        ));
+        $createdMissionIds[] = $xpMissionId;
+
+        // Plain admin cannot toggle or delete missions
+        assert_throws(RuntimeException::class, static function () use ($plainAdmin, $genreMissionId): void {
+            GamificationModel::toggleMission($plainAdmin, $genreMissionId);
+        }, 'Plain admin must not toggle mission');
+        assert_throws(RuntimeException::class, static function () use ($plainAdmin, $genreMissionId): void {
+            GamificationModel::deleteMission($plainAdmin, $genreMissionId);
+        }, 'Plain admin must not delete mission');
+
+        // Seed 2 Action comics and 1 non-Action comic
+        $cAct1 = lib_test_insert_comic('tm-act-1', 'Aksi Satu');
+        $cAct2 = lib_test_insert_comic('tm-act-2', 'Aksi Dua');
+        $cOther = lib_test_insert_comic('tm-oth-1', 'Lainnya Satu');
+        $pdo->prepare('INSERT INTO comic_genres (comic_id, genre_id) VALUES (:c, :g)')
+            ->execute(array(':c' => $cAct1, ':g' => $actionGenreId));
+        $pdo->prepare('INSERT INTO comic_genres (comic_id, genre_id) VALUES (:c, :g)')
+            ->execute(array(':c' => $cAct2, ':g' => $actionGenreId));
+
+        $now = date('Y-m-d H:i:s');
+        $chA1a = lib_test_insert_chapter($cAct1, 1.0, 'Bab 1', $now);
+        $chA1b = lib_test_insert_chapter($cAct1, 2.0, 'Bab 2', $now);
+        $chA2a = lib_test_insert_chapter($cAct2, 1.0, 'Bab 1', $now);
+        $chOth = lib_test_insert_chapter($cOther, 1.0, 'Bab 1', $now);
+
+        // Reading 2 chapters of the SAME Action comic + 1 non-Action comic = only 1 distinct Action comic
+        UserLibraryModel::recordReadProgress($readerId, $cAct1, $chA1a, 5, true);
+        UserLibraryModel::recordReadProgress($readerId, $cAct1, $chA1b, 5, true);
+        UserLibraryModel::recordReadProgress($readerId, $cOther, $chOth, 5, true);
+
+        $prog1 = GamificationModel::getUserMissionProgress($readerId);
+        $byCode1 = array();
+        foreach ($prog1 as $p) {
+            $byCode1[$p['code']] = $p;
+        }
+        assert_true(isset($byCode1['test_action_2_titles']), 'Genre mission must appear in progress list');
+        assert_same(1, $byCode1['test_action_2_titles']['current_value'], 'Distinct comics read in Action must be 1');
+        assert_false($byCode1['test_action_2_titles']['is_unlocked'], 'Must not unlock before reaching threshold');
+        assert_true($byCode1['test_xp_200']['is_unlocked'], 'XP >= 200 mission must unlock');
+
+        // Reading 2nd distinct Action comic unlocks Jagoan Aksi
+        UserLibraryModel::recordReadProgress($readerId, $cAct2, $chA2a, 5, true);
+        $prog2 = GamificationModel::getUserMissionProgress($readerId);
+        $byCode2 = array();
+        foreach ($prog2 as $p) {
+            $byCode2[$p['code']] = $p;
+        }
+        assert_same(2, $byCode2['test_action_2_titles']['current_value']);
+        assert_true($byCode2['test_action_2_titles']['is_unlocked'], 'Reading 2nd Action title must unlock genre mission');
+
+        // Editing mission updates label/tier on already-unlocked user_titles
+        GamificationModel::saveMission($superAdmin, array(
+            'code' => 'test_action_2_titles',
+            'label' => 'Maestro Aksi',
+            'tier' => 'rare',
+            'condition_type' => 'comics_read_genre',
+            'condition_target_genre' => 'action',
+            'threshold' => 2,
+            'is_active' => 1,
+        ), $genreMissionId);
+        $updatedLabel = (string) $pdo->query("SELECT label FROM user_titles WHERE user_id = {$readerId} AND code = 'test_action_2_titles'")->fetchColumn();
+        assert_same('Maestro Aksi', $updatedLabel, 'Updating mission must sync label in user_titles');
+
+        // Deactivating mission prevents new users from unlocking it
+        assert_true(GamificationModel::toggleMission($superAdmin, $xpMissionId));
+        $reader2 = lib_test_insert_user('tm_reader2', 'tm_reader2@example.com', array('role' => 'user', 'iro_xp' => 500));
+        $r2Codes = array_column(GamificationModel::syncTitles($reader2), 'code');
+        assert_false(in_array('test_xp_200', $r2Codes, true), 'Deactivated mission must not unlock for new users');
+
+        // Super Admin deletes test missions cleanly
+        foreach ($createdMissionIds as $mid) {
+            assert_true(GamificationModel::deleteMission($superAdmin, $mid));
+        }
+        $createdMissionIds = array();
+    } finally {
+        foreach ($createdMissionIds as $mid) {
+            $pdo->prepare('DELETE FROM title_missions WHERE id = :id')->execute(array(':id' => $mid));
+        }
         lib_test_reset_db();
     }
 }

@@ -302,6 +302,7 @@ function test_admin_files_compat_security_and_htaccess(): void
         $root . '/admin/moderation.php',
         $root . '/admin/announcements.php',
         $root . '/admin/ads_banner.php',
+        $root . '/admin/titles.php',
         $root . '/admin/users.php',
         $root . '/admin/settings.php',
     );
@@ -1069,7 +1070,7 @@ function test_admin_http_auth_and_super_admin_gates(): void
         }
 
         // Super Admin-only pages MUST return 403 for plain admin
-        foreach (array('announcements.php', 'ads_banner.php', 'users.php', 'settings.php') as $page) {
+        foreach (array('announcements.php', 'ads_banner.php', 'titles.php', 'users.php', 'settings.php') as $page) {
             $res = admin_test_http_request('GET', $base . '/admin/' . $page, $adminCookie);
             assert_same(403, $res['status'], 'Super-only page ' . $page . ' must return 403 for plain admin');
         }
@@ -1096,7 +1097,7 @@ function test_admin_http_auth_and_super_admin_gates(): void
         assert_same(302, $superLogin['status'], 'Super admin login must redirect 302');
         $superCookie = $superLogin['cookie'];
 
-        foreach (array('announcements.php', 'ads_banner.php', 'users.php', 'settings.php') as $page) {
+        foreach (array('announcements.php', 'ads_banner.php', 'titles.php', 'users.php', 'settings.php') as $page) {
             $res = admin_test_http_request('GET', $base . '/admin/' . $page, $superCookie);
             assert_same(200, $res['status'], 'Super-only page ' . $page . ' must return 200 for super_admin');
             admin_test_assert_html5_clean($res['body'], 'admin/' . $page . ' (super_admin)');
