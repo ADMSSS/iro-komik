@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+function iro_render_comic_card(array $comic, array $opts = array()): string
+{
+    $comicId = (int) ($comic['id'] ?? ($comic['comic_id'] ?? 0));
+    $slug = (string) ($comic['slug'] ?? ($comic['comic_slug'] ?? ''));
+    $title = (string) ($comic['title'] ?? ($comic['comic_title'] ?? 'Komik'));
+    $type = strtolower((string) ($comic['type'] ?? 'manga'));
+    $coverPath = iro_cover_src((string) ($comic['cover_path'] ?? ''));
+    $synopsis = trim((string) ($comic['synopsis'] ?? ''));
+    $rating = (float) ($comic['display_rating'] ?? ($comic['avg_rating'] ?? 0));
+    $comicUrl = base_url('comic.php?slug=' . rawurlencode($slug));
+
+    $latestCh = isset($comic['latest_chapter']) && is_array($comic['latest_chapter'])
+        ? $comic['latest_chapter']
+        : null;
+    $readUrl = $comicUrl;
+    $metaText = '';
+    if ($latestCh !== null && isset($latestCh['id'])) {
+        $readUrl = base_url('read.php?chapter_id=' . (int) $latestCh['id']);
+        $chNum = format_chapter_number((float) ($latestCh['chapter_number'] ?? 0));
+        $metaText = 'Ch. ' . $chNum;
+        if (!empty($latestCh['published_at'])) {
+            $metaText .= ' · ' . time_ago_id((string) $latestCh['published_at']);
+        }
+    } elseif (isset($comic['latest_chapter_id']) && (int) $comic['latest_chapter_id'] > 0) {
+        $readUrl = base_url('read.php?chapter_id=' . (int) $comic['latest_chapter_id']);
+        $chNum = format_chapter_number((float) ($comic['latest_chapter_number'] ?? 0));
+        $metaText = 'Ch. ' . $chNum;
+        if (!empty($comic['latest_published_at'])) {
+            $metaText .= ' · ' . time_ago_id((string) $comic['latest_published_at']);
+        }
+    } elseif (isset($comic['chapter_count']) && (int) $comic['chapter_count'] > 0) {
+        $metaText = (int) $comic['chapter_count'] . ' bab';
+    } else {
+        $metaText = iro_status_label((string) ($comic['status'] ?? 'releasing'));
+    }
+
+    if (isset($opts['subtitle']) && (string) $opts['subtitle'] !== '') {
+        $metaText = (string) $opts['subtitle'];
+    }
+    if (isset($opts['read_url']) && (string) $opts['read_url'] !== '') {
+        $readUrl = (string) $opts['read_url'];
+    }
+
+    $rank = isset($opts['rank']) ? (int) $opts['rank'] : 0;
+    $showProgress = !empty($opts['show_progress']);
+    $progressPercent = isset($opts['progress_percent']) ? max(0.0, min(100.0, (float) $opts['progress_percent'])) : 0.0;
+    $headingTag = (isset($opts['heading']) && in_array($opts['heading'], array('h2', 'h3', 'h4'), true))
+        ? (string) $opts['heading']
+        : 'h3';
+    $hoverSyn = $synopsis !== '' ? $synopsis : 'Baca ' . $title . ' dalam Bahasa Indonesia di Iro Komik.';
+
+    $html = '<article class="comic-card" data-comic-id="' . $comicId . '"'
+        . ' data-comic-url="' . e($comicUrl) . '"'
+        . ' data-comic-title="' . e($title) . '">';
+    $html .= '<div class="comic-cover">';
+    if ($rank > 0) {
+        $html .= '<span class="rank-badge">#' . $rank . '</span>';
+    }
+    $html .= '<div class="cover-top">';
+    $html .= $rank > 0
+        ? '<span></span>'
+        : '<span class="cover-tag">' . e(strtoupper($type)) . '</span>';
+    if ($rating > 0) {
+        $html .= '<span class="cover-score">&#9733; ' . number_format($rating, 1) . '</span>';
+    }
+    $html .= '</div>';
+    $html .= '<a href="' . e($comicUrl) . '" class="comic-cover-link">';
+    $html .= '<img src="' . e($coverPath) . '" alt="Sampul ' . e($title) . '" loading="lazy" decoding="async">';
+    $html .= '</a>';
+    $html .= '<div class="comic-hover">';
+    $html .= '<div class="comic-hover-syn">' . e($hoverSyn) . '</div>';
+    $html .= '<div class="comic-hover-actions">';
+    $html .= '<a class="btn btn-primary btn-sm" href="' . e($readUrl) . '">Baca</a>';
+    $html .= '<a class="btn btn-sm" href="' . e($comicUrl) . '" aria-label="Detail ' . e($title) . '">&rarr;</a>';
+    $html .= '</div></div></div>';
+    $html .= '<' . $headingTag . ' class="comic-title"><a href="' . e($comicUrl) . '">' . e($title) . '</a></' . $headingTag . '>';
+    $html .= '<div class="comic-meta">' . e($metaText) . '</div>';
+    if ($showProgress) {
+        $html .= '<div class="progress-bar" aria-label="Progres baca ' . e((string) round($progressPercent)) . '%">'
+            . '<span style="width:' . number_format($progressPercent, 1, '.', '') . '%"></span></div>';
+    }
+    $html .= '</article>';
+
+    return $html;
+}
