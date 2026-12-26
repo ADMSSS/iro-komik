@@ -8,6 +8,15 @@
 
     var current = Math.min(Math.floor(slides.length / 2), slides.length - 1);
     var hoverTimer = null;
+    var isEdgeHovering = false;
+    var edgeHoverDir = 0;
+    var programmaticUntil = 0;
+    var counter = root.querySelector('[data-coverflow-counter]');
+
+    function syncCounter() {
+      if (!counter || isEdgeHovering) return;
+      counter.textContent = (current + 1) + ' / ' + slides.length;
+    }
 
     function setActive(index) {
       current = Math.max(0, Math.min(slides.length - 1, index));
@@ -16,9 +25,9 @@
       });
       var activeSlide = slides[current];
       var left = activeSlide.offsetLeft - (track.clientWidth / 2) + (activeSlide.offsetWidth / 2);
+      programmaticUntil = Date.now() + 450;
       track.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
-      var counter = root.querySelector('[data-coverflow-counter]');
-      if (counter) counter.textContent = (current + 1) + ' / ' + slides.length;
+      syncCounter();
     }
 
     function step(dir) {
@@ -28,22 +37,48 @@
       setActive(next);
     }
 
+    function restartHoverInterval(dir) {
+      clearInterval(hoverTimer);
+      hoverTimer = setInterval(function () { step(dir); }, 950);
+    }
+
     var prevBtn = root.querySelector('[data-carousel-prev]');
     var nextBtn = root.querySelector('[data-carousel-next]');
-    if (prevBtn) prevBtn.addEventListener('click', function () { step(-1); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { step(1); });
+    if (prevBtn) prevBtn.addEventListener('click', function () {
+      step(-1);
+      if (isEdgeHovering && edgeHoverDir !== 0) restartHoverInterval(edgeHoverDir);
+    });
+    if (nextBtn) nextBtn.addEventListener('click', function () {
+      step(1);
+      if (isEdgeHovering && edgeHoverDir !== 0) restartHoverInterval(edgeHoverDir);
+    });
 
-    // Desktop edge-hover auto-scroll
+    // Desktop edge-hover auto-scroll (180px edge zone, counter paused while auto-scrolling)
     var leftEdge = root.querySelector('.coverflow-edge-prev');
     var rightEdge = root.querySelector('.coverflow-edge-next');
     function bindEdge(el, dir) {
       if (!el) return;
       el.addEventListener('mouseenter', function () {
         if (window.innerWidth <= 768) return;
-        clearInterval(hoverTimer);
-        hoverTimer = setInterval(function () { step(dir); }, 900);
+        isEdgeHovering = true;
+        edgeHoverDir = dir;
+        if (counter) {
+          counter.classList.add('is-paused');
+          counter.setAttribute('aria-hidden', 'true');
+        }
+        restartHoverInterval(dir);
       });
-      el.addEventListener('mouseleave', function () { clearInterval(hoverTimer); });
+      el.addEventListener('mouseleave', function () {
+        clearInterval(hoverTimer);
+        hoverTimer = null;
+        isEdgeHovering = false;
+        edgeHoverDir = 0;
+        if (counter) {
+          counter.classList.remove('is-paused');
+          counter.removeAttribute('aria-hidden');
+        }
+        syncCounter();
+      });
     }
     bindEdge(leftEdge, -1);
     bindEdge(rightEdge, 1);
@@ -57,8 +92,10 @@
 
     var scrollTick = null;
     track.addEventListener('scroll', function () {
+      if (isEdgeHovering || Date.now() < programmaticUntil) return;
       clearTimeout(scrollTick);
       scrollTick = setTimeout(function () {
+        if (isEdgeHovering || Date.now() < programmaticUntil) return;
         var center = track.scrollLeft + track.clientWidth / 2;
         var bestIdx = current;
         var bestDist = Infinity;
@@ -69,9 +106,8 @@
         });
         current = bestIdx;
         slides.forEach(function (s, idx) { s.classList.toggle('is-active', idx === current); });
-        var counter = root.querySelector('[data-coverflow-counter]');
-        if (counter) counter.textContent = (current + 1) + ' / ' + slides.length;
-      }, 120);
+        syncCounter();
+      }, 140);
     }, { passive: true });
 
     setActive(current);

@@ -12,7 +12,11 @@ $shareCount = isset($shareCount) ? max(0, (int) $shareCount) : 0;
 $shareComicId = isset($shareComicId) ? max(0, (int) $shareComicId) : 0;
 ?>
 <div class="share-bar" data-share-url="<?php echo e($shareUrl); ?>" data-share-title="<?php echo e($shareTitle); ?>" data-comic-id="<?php echo $shareComicId; ?>">
-  <span class="share-label">SHARE &middot; <span class="share-count"><?php echo $shareCount; ?></span></span>
+  <?php if ($shareComicId > 0): ?>
+    <span class="share-label">SHARE &middot; <span class="share-count"><?php echo $shareCount; ?></span></span>
+  <?php else: ?>
+    <span class="share-label">SHARE</span>
+  <?php endif; ?>
   <button type="button" class="share-btn share-fb" data-share-network="fb" aria-label="Bagikan ke Facebook" title="Facebook">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H7v3h3v6h3v-6h3l1-3h-4v-2c0-.6.4-1 1-1z"></path></svg>
   </button>

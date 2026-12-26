@@ -529,6 +529,7 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('Complete Series', $home['body']);
         assert_contains('Browse by Genre', $home['body']);
         assert_contains('Info Darurat Smoke Test', $home['body']);
+        assert_false(strpos($home['body'], 'class="share-count"') !== false, 'Home share bar must not display share count');
         foreach (array('fb', 'x', 'messenger', 'reddit', 'wa', 'tg', 'copy') as $net) {
             assert_contains('data-share-network="' . $net . '"', $home['body'], 'Home share bar missing ' . $net);
         }
@@ -563,6 +564,7 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('Komik Serupa', $detail['body']);
         assert_contains('My Note', $detail['body']);
         assert_false(stripos($detail['body'], 'Sepuh') !== false, 'Comic Detail must not include Sepuh stat');
+        assert_contains('class="share-count"', $detail['body'], 'Comic detail share bar must display share count');
         foreach (array('fb', 'x', 'messenger', 'reddit', 'wa', 'tg', 'copy') as $net) {
             assert_contains('data-share-network="' . $net . '"', $detail['body'], 'Detail share bar missing ' . $net);
         }
