@@ -90,38 +90,43 @@ function iro_api_collections_handle(string $method, array $input): array
         $viewer = current_user();
         $viewerId = $viewer !== null ? (int) $viewer['id'] : null;
 
-        if (isset($input['comic_id']) && (int) $input['comic_id'] > 0) {
+        try {
+            if (isset($input['comic_id']) && (int) $input['comic_id'] > 0) {
+                if ($viewerId === null) {
+                    return iro_api_result(401, false, array(), 'Silakan masuk terlebih dahulu.');
+                }
+                $comicId = (int) $input['comic_id'];
+                $list = CollectionModel::getUserCollectionsForComic($viewerId, $comicId);
+
+                return iro_api_result(200, true, array(
+                    'comic_id' => $comicId,
+                    'collections' => $list,
+                ));
+            }
+
+            if (isset($input['id']) && (int) $input['id'] > 0) {
+                $detail = CollectionModel::getDetail((int) $input['id'], $viewerId);
+                if ($detail === null) {
+                    return iro_api_result(404, false, array(), 'Koleksi tidak ditemukan.');
+                }
+
+                return iro_api_result(200, true, array('collection' => $detail));
+            }
+
             if ($viewerId === null) {
                 return iro_api_result(401, false, array(), 'Silakan masuk terlebih dahulu.');
             }
-            $comicId = (int) $input['comic_id'];
-            $list = CollectionModel::getUserCollectionsForComic($viewerId, $comicId);
+
+            $tab = (string) ($input['tab'] ?? 'mine');
+            $q = (string) ($input['q'] ?? '');
 
             return iro_api_result(200, true, array(
-                'comic_id' => $comicId,
-                'collections' => $list,
+                'collections' => CollectionModel::listByUser($viewerId, $tab, $q),
             ));
+        } catch (PDOException $e) {
+            error_log('Iro Komik API [collections/GET]: ' . $e->getMessage());
+            return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
         }
-
-        if (isset($input['id']) && (int) $input['id'] > 0) {
-            $detail = CollectionModel::getDetail((int) $input['id'], $viewerId);
-            if ($detail === null) {
-                return iro_api_result(404, false, array(), 'Koleksi tidak ditemukan.');
-            }
-
-            return iro_api_result(200, true, array('collection' => $detail));
-        }
-
-        if ($viewerId === null) {
-            return iro_api_result(401, false, array(), 'Silakan masuk terlebih dahulu.');
-        }
-
-        $tab = (string) ($input['tab'] ?? 'mine');
-        $q = (string) ($input['q'] ?? '');
-
-        return iro_api_result(200, true, array(
-            'collections' => CollectionModel::listByUser($viewerId, $tab, $q),
-        ));
     }
 
     if (!verify_csrf(iro_api_extract_csrf($input))) {
@@ -140,11 +145,37 @@ function iro_api_collections_handle(string $method, array $input): array
             $title = (string) ($input['title'] ?? '');
             $description = (string) ($input['description'] ?? '');
             $isPublic = iro_api_to_bool($input['is_public'] ?? true, true);
-            $colId = CollectionModel::create($userId, $title, $description, $isPublic);
-
             $initialComicId = (int) ($input['comic_id'] ?? 0);
+
+            $pdo = db();
             if ($initialComicId > 0) {
-                CollectionModel::toggleItem($colId, $userId, $initialComicId);
+                $chk = $pdo->prepare('SELECT id FROM comics WHERE id = :cid LIMIT 1');
+                $chk->bindValue(':cid', $initialComicId, PDO::PARAM_INT);
+                $chk->execute();
+                if ($chk->fetchColumn() === false) {
+                    return iro_api_result(404, false, array(), 'Komik tidak ditemukan.');
+                }
+            }
+
+            $startedTx = false;
+            if (!$pdo->inTransaction()) {
+                $pdo->beginTransaction();
+                $startedTx = true;
+            }
+
+            try {
+                $colId = CollectionModel::create($userId, $title, $description, $isPublic);
+                if ($initialComicId > 0) {
+                    CollectionModel::toggleItem($colId, $userId, $initialComicId);
+                }
+                if ($startedTx) {
+                    $pdo->commit();
+                }
+            } catch (Throwable $e) {
+                if ($startedTx && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $e;
             }
 
             return iro_api_result(201, true, array(
@@ -157,7 +188,26 @@ function iro_api_collections_handle(string $method, array $input): array
             $colId = (int) ($input['collection_id'] ?? ($input['id'] ?? 0));
             $title = (string) ($input['title'] ?? '');
             $description = (string) ($input['description'] ?? '');
-            $isPublic = iro_api_to_bool($input['is_public'] ?? true, true);
+
+            if (
+                array_key_exists('is_public', $input)
+                && $input['is_public'] !== null
+                && $input['is_public'] !== ''
+            ) {
+                $isPublic = iro_api_to_bool($input['is_public'], true);
+            } else {
+                $existingStmt = db()->prepare(
+                    'SELECT is_public FROM collections WHERE id = :id AND user_id = :uid LIMIT 1'
+                );
+                $existingStmt->bindValue(':id', $colId, PDO::PARAM_INT);
+                $existingStmt->bindValue(':uid', $userId, PDO::PARAM_INT);
+                $existingStmt->execute();
+                $existingVis = $existingStmt->fetchColumn();
+                if ($existingVis === false) {
+                    return iro_api_result(404, false, array(), 'Koleksi tidak ditemukan atau bukan milik Anda.');
+                }
+                $isPublic = ((int) $existingVis) === 1;
+            }
 
             $updated = CollectionModel::update($colId, $userId, $title, $description, $isPublic);
             if (!$updated) {
@@ -200,6 +250,9 @@ function iro_api_collections_handle(string $method, array $input): array
 
             return iro_api_result(200, true, $res);
         }
+    } catch (PDOException $e) {
+        error_log('Iro Komik API [collections/POST]: ' . $e->getMessage());
+        return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
     } catch (InvalidArgumentException $e) {
         return iro_api_result(422, false, array(), $e->getMessage());
     } catch (RuntimeException $e) {

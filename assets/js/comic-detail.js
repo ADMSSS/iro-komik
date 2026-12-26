@@ -94,7 +94,7 @@
           return '<article class="review-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<a href="' + app().esc(app().url('user.php?u=' + encodeURIComponent(rv.username))) + '"><strong>' + app().esc(rv.display_name) + '</strong> <span class="muted">@' + app().esc(rv.username) + '</span></a>' +
             '<span class="badge badge-accent">' + app().esc(label) + ' · ' + app().esc(rv.score) + '/10</span></div>' +
-            '<p style="margin:10px 0;">' + (rv.is_spoiler ? '<span class="spoiler">' + app().esc(rv.body) + '</span>' : renderSpoilers(rv.body)) + '</p>' +
+            '<p style="margin:10px 0;">' + (rv.is_spoiler ? '<span class="spoiler" role="button" tabindex="0" title="Klik untuk melihat spoiler">' + app().esc(rv.body) + '</span>' : renderSpoilers(rv.body)) + '</p>' +
             '<div style="display:flex;gap:8px;font-size:0.8rem;"><span class="muted">Membantu?</span>' +
             '<button type="button" class="btn btn-sm" data-vote-review="' + rv.id + '" data-helpful="1">Ya (' + rv.helpful_yes + ')</button>' +
             '<button type="button" class="btn btn-sm" data-vote-review="' + rv.id + '" data-helpful="0">Tidak (' + rv.helpful_no + ')</button></div></article>';
@@ -105,10 +105,15 @@
 
     function renderCommentItem(c) {
       var replies = (c.replies || []).map(renderCommentItem).join('');
+      var rawBody = String(c.body || '');
+      var hasInlineSpoiler = /\|\|[\s\S]+?\|\|/.test(rawBody);
+      var bodyHtml = (c.has_spoiler && !hasInlineSpoiler)
+        ? '<span class="spoiler" role="button" tabindex="0" title="Klik untuk melihat spoiler">' + app().esc(rawBody) + '</span>'
+        : renderSpoilers(rawBody);
       return '<article class="comment-card"><div style="display:flex;justify-content:space-between;gap:8px;">' +
         '<a href="' + app().esc(app().url('user.php?u=' + encodeURIComponent(c.username))) + '"><strong>' + app().esc(c.display_name) + '</strong></a>' +
         '<span class="muted" style="font-size:0.78rem;">' + app().esc(c.time_ago || '') + '</span></div>' +
-        '<p style="margin:8px 0;">' + renderSpoilers(c.body) + '</p>' +
+        '<p style="margin:8px 0;">' + bodyHtml + '</p>' +
         '<div style="display:flex;gap:8px;">' +
         '<button type="button" class="btn btn-sm" data-vote-comment="' + c.id + '" data-vote="1">▲ ' + c.likes_count + '</button>' +
         '<button type="button" class="btn btn-sm" data-vote-comment="' + c.id + '" data-vote="-1">▼ ' + c.dislikes_count + '</button></div>' +

@@ -3,7 +3,15 @@
 
   var menuEl = null;
   var longPressTimer = null;
+  var suppressNextClick = false;
+  var suppressTimer = null;
   var pickerComicId = 0;
+
+  function markSuppressClick() {
+    suppressNextClick = true;
+    clearTimeout(suppressTimer);
+    suppressTimer = setTimeout(function () { suppressNextClick = false; }, 600);
+  }
 
   function app() { return window.IroApp; }
 
@@ -211,14 +219,46 @@
       }
     });
 
+    document.addEventListener('click', function (ev) {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        clearTimeout(suppressTimer);
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+    }, true);
+
     document.addEventListener('touchstart', function (ev) {
-      var card = ev.target.closest('.comic-card');
-      if (!card || ev.touches.length !== 1) return;
+      clearTimeout(longPressTimer);
+      if (ev.touches.length !== 1) return;
       var t = ev.touches[0];
-      longPressTimer = setTimeout(function () { showCardMenu(card, t.clientX, t.clientY); }, 500);
+      var card = ev.target.closest('.comic-card');
+      if (card) {
+        longPressTimer = setTimeout(function () {
+          markSuppressClick();
+          showCardMenu(card, t.clientX, t.clientY);
+        }, 500);
+        return;
+      }
+      var chItem = ev.target.closest('#tabChapters .chapter-item');
+      if (chItem) {
+        longPressTimer = setTimeout(function () {
+          markSuppressClick();
+          if (!app().config.isLoggedIn) { app().openAuthModal('login'); return; }
+          var sec = document.getElementById('tabChapters');
+          if (!sec) return;
+          sec.classList.add('is-select-mode');
+          var bar = sec.querySelector('.queue-toolbar');
+          if (bar) bar.hidden = false;
+          var cb = chItem.querySelector('.chapter-check');
+          if (cb) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+        }, 500);
+      }
     }, { passive: true });
     document.addEventListener('touchmove', function () { clearTimeout(longPressTimer); }, { passive: true });
     document.addEventListener('touchend', function () { clearTimeout(longPressTimer); }, { passive: true });
+    document.addEventListener('touchcancel', function () { clearTimeout(longPressTimer); }, { passive: true });
     document.addEventListener('scroll', closeMenu, { passive: true });
 
     initBatchChapterMode();

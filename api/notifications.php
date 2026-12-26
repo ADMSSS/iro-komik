@@ -101,19 +101,24 @@ function iro_api_notifications_handle(string $method, array $input): array
         $unreadOnly = iro_api_to_bool($input['unread_only'] ?? false, false);
         $limit = max(1, min(100, (int) ($input['limit'] ?? 30)));
 
-        $rawItems = NotificationModel::listNotifications($userId, $tab, $unreadOnly, $limit);
-        $items = array();
-        foreach ($rawItems as $item) {
-            $item['time_ago'] = time_ago_id((string) $item['created_at']);
-            $items[] = $item;
-        }
+        try {
+            $rawItems = NotificationModel::listNotifications($userId, $tab, $unreadOnly, $limit);
+            $items = array();
+            foreach ($rawItems as $item) {
+                $item['time_ago'] = time_ago_id((string) $item['created_at']);
+                $items[] = $item;
+            }
 
-        return iro_api_result(200, true, array(
-            'tab' => $tab,
-            'unread_only' => $unreadOnly,
-            'items' => $items,
-            'counts' => NotificationModel::getUnreadCounts($userId),
-        ));
+            return iro_api_result(200, true, array(
+                'tab' => $tab,
+                'unread_only' => $unreadOnly,
+                'items' => $items,
+                'counts' => NotificationModel::getUnreadCounts($userId),
+            ));
+        } catch (PDOException $e) {
+            error_log('Iro Komik API [notifications/GET]: ' . $e->getMessage());
+            return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
+        }
     }
 
     $action = strtolower(trim((string) ($input['action'] ?? '')));
@@ -144,6 +149,9 @@ function iro_api_notifications_handle(string $method, array $input): array
                 'counts' => NotificationModel::getUnreadCounts($userId),
             ));
         }
+    } catch (PDOException $e) {
+        error_log('Iro Komik API [notifications/POST]: ' . $e->getMessage());
+        return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
     } catch (InvalidArgumentException $e) {
         return iro_api_result(422, false, array(), $e->getMessage());
     }

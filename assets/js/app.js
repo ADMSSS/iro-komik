@@ -414,9 +414,10 @@
     var popTab = cfg.popTab;
     if (!popTab || !popTab.enabled || !popTab.url) return;
     if (!/^https?:\/\//i.test(String(popTab.url))) return;
-    if (String(location.pathname || '').indexOf('/admin/') !== -1) return;
+    if (/\/admin(\/|$)/i.test(String(location.pathname || ''))) return;
 
-    var cooldownMin = Math.max(3, Math.min(5, Number(popTab.cooldownMinutes || 4)));
+    var rawCd = Number(popTab.cooldownMinutes);
+    var cooldownMin = isFinite(rawCd) ? Math.max(3, Math.min(5, rawCd)) : 4;
     var cooldownMs = cooldownMin * 60 * 1000;
     var key = 'iro_poptab_last_ts';
 

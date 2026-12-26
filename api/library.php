@@ -94,39 +94,44 @@ function iro_api_library_handle(string $method, array $input): array
     $comicId = (int) ($input['comic_id'] ?? 0);
 
     if ($action === 'share') {
-        $pdo = db();
-        if ($comicId > 0) {
-            $upd = $pdo->prepare('UPDATE comics SET shares_count = shares_count + 1 WHERE id = :id');
-            $upd->bindValue(':id', $comicId, PDO::PARAM_INT);
-            $upd->execute();
-            if ($upd->rowCount() <= 0) {
-                return iro_api_result(404, false, array(), 'Komik tidak ditemukan.');
+        try {
+            $pdo = db();
+            if ($comicId > 0) {
+                $upd = $pdo->prepare('UPDATE comics SET shares_count = shares_count + 1 WHERE id = :id');
+                $upd->bindValue(':id', $comicId, PDO::PARAM_INT);
+                $upd->execute();
+                if ($upd->rowCount() <= 0) {
+                    return iro_api_result(404, false, array(), 'Komik tidak ditemukan.');
+                }
+
+                $sel = $pdo->prepare('SELECT shares_count FROM comics WHERE id = :id LIMIT 1');
+                $sel->bindValue(':id', $comicId, PDO::PARAM_INT);
+                $sel->execute();
+                $sharesCount = (int) $sel->fetchColumn();
+
+                return iro_api_result(200, true, array(
+                    'comic_id' => $comicId,
+                    'shares_count' => $sharesCount,
+                ));
             }
 
-            $sel = $pdo->prepare('SELECT shares_count FROM comics WHERE id = :id LIMIT 1');
-            $sel->bindValue(':id', $comicId, PDO::PARAM_INT);
-            $sel->execute();
-            $sharesCount = (int) $sel->fetchColumn();
+            if (strtolower(trim((string) ($input['scope'] ?? ''))) === 'site') {
+                $ins = $pdo->prepare(
+                    'INSERT INTO site_settings (setting_key, setting_value)
+                     VALUES (\'site_shares_count\', \'1\')
+                     ON DUPLICATE KEY UPDATE setting_value = CAST(COALESCE(NULLIF(setting_value, \'\'), \'0\') AS UNSIGNED) + 1'
+                );
+                $ins->execute();
+                $count = (int) $pdo->query('SELECT setting_value FROM site_settings WHERE setting_key = \'site_shares_count\' LIMIT 1')->fetchColumn();
 
-            return iro_api_result(200, true, array(
-                'comic_id' => $comicId,
-                'shares_count' => $sharesCount,
-            ));
-        }
-
-        if (strtolower(trim((string) ($input['scope'] ?? ''))) === 'site') {
-            $ins = $pdo->prepare(
-                'INSERT INTO site_settings (setting_key, setting_value)
-                 VALUES (\'site_shares_count\', \'1\')
-                 ON DUPLICATE KEY UPDATE setting_value = CAST(COALESCE(NULLIF(setting_value, \'\'), \'0\') AS UNSIGNED) + 1'
-            );
-            $ins->execute();
-            $count = (int) $pdo->query('SELECT setting_value FROM site_settings WHERE setting_key = \'site_shares_count\' LIMIT 1')->fetchColumn();
-
-            return iro_api_result(200, true, array(
-                'scope' => 'site',
-                'shares_count' => $count,
-            ));
+                return iro_api_result(200, true, array(
+                    'scope' => 'site',
+                    'shares_count' => $count,
+                ));
+            }
+        } catch (PDOException $e) {
+            error_log('Iro Komik API [library/share]: ' . $e->getMessage());
+            return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
         }
 
         return iro_api_result(422, false, array(), 'ID komik tidak valid.');
@@ -216,6 +221,9 @@ function iro_api_library_handle(string $method, array $input): array
                 'completed' => $completed,
             ));
         }
+    } catch (PDOException $e) {
+        error_log('Iro Komik API [library]: ' . $e->getMessage());
+        return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
     } catch (InvalidArgumentException $e) {
         return iro_api_result(422, false, array(), $e->getMessage());
     } catch (RuntimeException $e) {

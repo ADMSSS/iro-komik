@@ -131,6 +131,9 @@ function iro_api_community_handle(string $method, array $input): array
 
             return iro_api_result(200, true, $res);
         }
+    } catch (PDOException $e) {
+        error_log('Iro Komik API [community]: ' . $e->getMessage());
+        return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
     } catch (InvalidArgumentException $e) {
         return iro_api_result(422, false, array(), $e->getMessage());
     } catch (RuntimeException $e) {

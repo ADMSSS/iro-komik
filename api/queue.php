@@ -75,146 +75,151 @@ function iro_api_queue_handle(string $method, array $input): array
     $userId = (int) $user['id'];
     $maxSize = UserLibraryModel::MAX_QUEUE_SIZE;
 
-    if ($method === 'GET') {
-        $queue = UserLibraryModel::getQueue($userId);
-        $total = count($queue);
-        $remaining = max(0, $maxSize - $total);
-        $comicId = (int) ($input['comic_id'] ?? 0);
+    try {
+        if ($method === 'GET') {
+            $queue = UserLibraryModel::getQueue($userId);
+            $total = count($queue);
+            $remaining = max(0, $maxSize - $total);
+            $comicId = (int) ($input['comic_id'] ?? 0);
 
-        if ($comicId > 0) {
-            $inQueueMap = array();
-            foreach ($queue as $qItem) {
-                $inQueueMap[(int) $qItem['chapter_id']] = true;
+            if ($comicId > 0) {
+                $inQueueMap = array();
+                foreach ($queue as $qItem) {
+                    $inQueueMap[(int) $qItem['chapter_id']] = true;
+                }
+
+                $chapters = ChapterModel::getAllChaptersSummary($comicId, $userId);
+                $enriched = array();
+                foreach ($chapters as $chapter) {
+                    $chId = (int) $chapter['id'];
+                    $enriched[] = array(
+                        'id' => $chId,
+                        'comic_id' => (int) $chapter['comic_id'],
+                        'chapter_number' => (float) $chapter['chapter_number'],
+                        'chapter_label' => format_chapter_number((float) $chapter['chapter_number']),
+                        'title' => (string) $chapter['title'],
+                        'published_at' => (string) $chapter['published_at'],
+                        'is_read' => (bool) ($chapter['is_read'] ?? false),
+                        'in_queue' => isset($inQueueMap[$chId]),
+                    );
+                }
+
+                return iro_api_result(200, true, array(
+                    'comic_id' => $comicId,
+                    'chapters' => $enriched,
+                    'total' => $total,
+                    'max_size' => $maxSize,
+                    'remaining_slots' => $remaining,
+                ));
             }
 
-            $chapters = ChapterModel::getAllChaptersSummary($comicId, $userId);
-            $enriched = array();
-            foreach ($chapters as $chapter) {
-                $chId = (int) $chapter['id'];
-                $enriched[] = array(
-                    'id' => $chId,
-                    'comic_id' => (int) $chapter['comic_id'],
-                    'chapter_number' => (float) $chapter['chapter_number'],
-                    'chapter_label' => format_chapter_number((float) $chapter['chapter_number']),
-                    'title' => (string) $chapter['title'],
-                    'published_at' => (string) $chapter['published_at'],
-                    'is_read' => (bool) ($chapter['is_read'] ?? false),
-                    'in_queue' => isset($inQueueMap[$chId]),
-                );
+            $items = array();
+            foreach ($queue as $qItem) {
+                $qItem['chapter_label'] = format_chapter_number((float) $qItem['chapter_number']);
+                $qItem['read_url'] = 'read.php?chapter_id=' . (int) $qItem['chapter_id'] . '&queue=1';
+                $items[] = $qItem;
             }
 
             return iro_api_result(200, true, array(
-                'comic_id' => $comicId,
-                'chapters' => $enriched,
+                'items' => $items,
                 'total' => $total,
                 'max_size' => $maxSize,
                 'remaining_slots' => $remaining,
             ));
         }
 
-        $items = array();
-        foreach ($queue as $qItem) {
-            $qItem['chapter_label'] = format_chapter_number((float) $qItem['chapter_number']);
-            $qItem['read_url'] = 'read.php?chapter_id=' . (int) $qItem['chapter_id'] . '&queue=1';
-            $items[] = $qItem;
-        }
+        $action = strtolower(trim((string) ($input['action'] ?? '')));
 
-        return iro_api_result(200, true, array(
-            'items' => $items,
-            'total' => $total,
-            'max_size' => $maxSize,
-            'remaining_slots' => $remaining,
-        ));
-    }
-
-    $action = strtolower(trim((string) ($input['action'] ?? '')));
-
-    if ($action === 'add') {
-        $chapterIds = array();
-        if (isset($input['chapter_ids'])) {
-            $rawIds = $input['chapter_ids'];
-            if (is_array($rawIds)) {
-                $chapterIds = array_map('intval', $rawIds);
-            } elseif (is_string($rawIds) && trim($rawIds) !== '') {
-                $chapterIds = array_map('intval', explode(',', $rawIds));
+        if ($action === 'add') {
+            $chapterIds = array();
+            if (isset($input['chapter_ids'])) {
+                $rawIds = $input['chapter_ids'];
+                if (is_array($rawIds)) {
+                    $chapterIds = array_map('intval', $rawIds);
+                } elseif (is_string($rawIds) && trim($rawIds) !== '') {
+                    $chapterIds = array_map('intval', explode(',', $rawIds));
+                }
+            } elseif (isset($input['latest_comic_id'])) {
+                $latestComicId = (int) $input['latest_comic_id'];
+                if ($latestComicId <= 0) {
+                    return iro_api_result(422, false, array(), 'ID komik tidak valid.');
+                }
+                $stmt = db()->prepare(
+                    'SELECT id FROM chapters WHERE comic_id = :cid ORDER BY chapter_number DESC, id DESC LIMIT 1'
+                );
+                $stmt->bindValue(':cid', $latestComicId, PDO::PARAM_INT);
+                $stmt->execute();
+                $latestId = $stmt->fetchColumn();
+                if ($latestId === false) {
+                    return iro_api_result(404, false, array(), 'Komik ini belum memiliki chapter.');
+                }
+                $chapterIds[] = (int) $latestId;
             }
-        } elseif (isset($input['latest_comic_id'])) {
-            $latestComicId = (int) $input['latest_comic_id'];
-            if ($latestComicId <= 0) {
-                return iro_api_result(422, false, array(), 'ID komik tidak valid.');
+
+            $chapterIds = array_values(array_filter($chapterIds, static function (int $id): bool {
+                return $id > 0;
+            }));
+            if (count($chapterIds) === 0) {
+                return iro_api_result(422, false, array(), 'Pilih minimal satu chapter untuk ditambahkan.');
             }
-            $stmt = db()->prepare(
-                'SELECT id FROM chapters WHERE comic_id = :cid ORDER BY chapter_number DESC, id DESC LIMIT 1'
-            );
-            $stmt->bindValue(':cid', $latestComicId, PDO::PARAM_INT);
-            $stmt->execute();
-            $latestId = $stmt->fetchColumn();
-            if ($latestId === false) {
-                return iro_api_result(404, false, array(), 'Komik ini belum memiliki chapter.');
+
+            $res = UserLibraryModel::addChaptersToQueue($userId, $chapterIds);
+            $res['max_size'] = $maxSize;
+
+            return iro_api_result(200, true, $res);
+        }
+
+        if ($action === 'remove') {
+            $chapterId = (int) ($input['chapter_id'] ?? 0);
+            if ($chapterId <= 0) {
+                return iro_api_result(422, false, array(), 'ID chapter tidak valid.');
             }
-            $chapterIds[] = (int) $latestId;
+
+            $removed = UserLibraryModel::removeFromQueue($userId, $chapterId);
+            $total = count(UserLibraryModel::getQueue($userId));
+
+            return iro_api_result(200, true, array(
+                'removed' => $removed,
+                'chapter_id' => $chapterId,
+                'total' => $total,
+                'max_size' => $maxSize,
+                'remaining_slots' => max(0, $maxSize - $total),
+            ));
         }
 
-        $chapterIds = array_values(array_filter($chapterIds, static function (int $id): bool {
-            return $id > 0;
-        }));
-        if (count($chapterIds) === 0) {
-            return iro_api_result(422, false, array(), 'Pilih minimal satu chapter untuk ditambahkan.');
+        if ($action === 'clear') {
+            $cleared = UserLibraryModel::clearQueue($userId);
+
+            return iro_api_result(200, true, array(
+                'cleared' => $cleared,
+                'total' => 0,
+                'max_size' => $maxSize,
+                'remaining_slots' => $maxSize,
+            ));
         }
 
-        $res = UserLibraryModel::addChaptersToQueue($userId, $chapterIds);
-        $res['max_size'] = $maxSize;
+        if ($action === 'next') {
+            $currentChapterId = max(0, (int) ($input['current_chapter_id'] ?? 0));
+            $nextItem = UserLibraryModel::popNextQueueItem($userId, $currentChapterId);
+            $total = count(UserLibraryModel::getQueue($userId));
 
-        return iro_api_result(200, true, $res);
-    }
+            $nextUrl = null;
+            if ($nextItem !== null) {
+                $nextItem['chapter_label'] = format_chapter_number((float) $nextItem['chapter_number']);
+                $nextUrl = 'read.php?chapter_id=' . (int) $nextItem['chapter_id'] . '&queue=1';
+            }
 
-    if ($action === 'remove') {
-        $chapterId = (int) ($input['chapter_id'] ?? 0);
-        if ($chapterId <= 0) {
-            return iro_api_result(422, false, array(), 'ID chapter tidak valid.');
+            return iro_api_result(200, true, array(
+                'next_item' => $nextItem,
+                'next_url' => $nextUrl,
+                'total' => $total,
+                'max_size' => $maxSize,
+                'remaining_slots' => max(0, $maxSize - $total),
+            ));
         }
-
-        $removed = UserLibraryModel::removeFromQueue($userId, $chapterId);
-        $total = count(UserLibraryModel::getQueue($userId));
-
-        return iro_api_result(200, true, array(
-            'removed' => $removed,
-            'chapter_id' => $chapterId,
-            'total' => $total,
-            'max_size' => $maxSize,
-            'remaining_slots' => max(0, $maxSize - $total),
-        ));
-    }
-
-    if ($action === 'clear') {
-        $cleared = UserLibraryModel::clearQueue($userId);
-
-        return iro_api_result(200, true, array(
-            'cleared' => $cleared,
-            'total' => 0,
-            'max_size' => $maxSize,
-            'remaining_slots' => $maxSize,
-        ));
-    }
-
-    if ($action === 'next') {
-        $currentChapterId = max(0, (int) ($input['current_chapter_id'] ?? 0));
-        $nextItem = UserLibraryModel::popNextQueueItem($userId, $currentChapterId);
-        $total = count(UserLibraryModel::getQueue($userId));
-
-        $nextUrl = null;
-        if ($nextItem !== null) {
-            $nextItem['chapter_label'] = format_chapter_number((float) $nextItem['chapter_number']);
-            $nextUrl = 'read.php?chapter_id=' . (int) $nextItem['chapter_id'] . '&queue=1';
-        }
-
-        return iro_api_result(200, true, array(
-            'next_item' => $nextItem,
-            'next_url' => $nextUrl,
-            'total' => $total,
-            'max_size' => $maxSize,
-            'remaining_slots' => max(0, $maxSize - $total),
-        ));
+    } catch (PDOException $e) {
+        error_log('Iro Komik API [queue]: ' . $e->getMessage());
+        return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
     }
 
     return iro_api_result(400, false, array(), 'Aksi antrean tidak dikenal.');

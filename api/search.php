@@ -42,7 +42,12 @@ function iro_api_search_handle(string $method, array $input): array
 
     $limit = isset($input['limit']) ? (int) $input['limit'] : 8;
     $limit = max(1, min(20, $limit));
-    $rows = ComicModel::quickSearch($query, $limit);
+    try {
+        $rows = ComicModel::quickSearch($query, $limit);
+    } catch (PDOException $e) {
+        error_log('Iro Komik API [search]: ' . $e->getMessage());
+        return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
+    }
 
     $items = array();
     foreach ($rows as $row) {

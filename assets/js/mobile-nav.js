@@ -12,6 +12,16 @@
 
     function expand() {
       nav.classList.remove('is-collapsed');
+      var fallback = nav.querySelector('.is-fallback-active');
+      if (fallback) fallback.classList.remove('is-fallback-active');
+    }
+
+    function collapse() {
+      if (!nav.querySelector('.bottom-nav-item.is-active')) {
+        var first = nav.querySelector('.bottom-nav-item');
+        if (first) first.classList.add('is-fallback-active');
+      }
+      nav.classList.add('is-collapsed');
     }
 
     window.addEventListener('scroll', function () {
@@ -25,7 +35,7 @@
         return;
       }
 
-      nav.classList.add('is-collapsed');
+      collapse();
       clearTimeout(timer);
       timer = setTimeout(expand, EXPAND_DELAY_MS);
     }, { passive: true });

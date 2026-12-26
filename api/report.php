@@ -95,45 +95,50 @@ function iro_api_report_handle(string $method, array $input): array
         return iro_api_result(422, false, array(), 'Detail laporan maksimal 1000 karakter.');
     }
 
-    $pdo = db();
-    $comicStmt = $pdo->prepare('SELECT id FROM comics WHERE id = :id LIMIT 1');
-    $comicStmt->bindValue(':id', $comicId, PDO::PARAM_INT);
-    $comicStmt->execute();
-    if ($comicStmt->fetchColumn() === false) {
-        return iro_api_result(404, false, array(), 'Komik tidak ditemukan.');
-    }
-
-    if ($chapterId !== null) {
-        $chStmt = $pdo->prepare('SELECT id FROM chapters WHERE id = :chid AND comic_id = :cid LIMIT 1');
-        $chStmt->bindValue(':chid', $chapterId, PDO::PARAM_INT);
-        $chStmt->bindValue(':cid', $comicId, PDO::PARAM_INT);
-        $chStmt->execute();
-        if ($chStmt->fetchColumn() === false) {
-            return iro_api_result(422, false, array(), 'Chapter tidak ditemukan pada komik ini.');
+    try {
+        $pdo = db();
+        $comicStmt = $pdo->prepare('SELECT id FROM comics WHERE id = :id LIMIT 1');
+        $comicStmt->bindValue(':id', $comicId, PDO::PARAM_INT);
+        $comicStmt->execute();
+        if ($comicStmt->fetchColumn() === false) {
+            return iro_api_result(404, false, array(), 'Komik tidak ditemukan.');
         }
-    }
 
-    $ins = $pdo->prepare(
-        'INSERT INTO reports (user_id, comic_id, chapter_id, reason, details, status, created_at)
-         VALUES (:uid, :cid, :chid, :reason, :details, \'open\', NOW())'
-    );
-    $ins->bindValue(':uid', $userId, PDO::PARAM_INT);
-    $ins->bindValue(':cid', $comicId, PDO::PARAM_INT);
-    if ($chapterId === null) {
-        $ins->bindValue(':chid', null, PDO::PARAM_NULL);
-    } else {
-        $ins->bindValue(':chid', $chapterId, PDO::PARAM_INT);
-    }
-    $ins->bindValue(':reason', $reason, PDO::PARAM_STR);
-    $ins->bindValue(':details', $details, PDO::PARAM_STR);
-    $ins->execute();
+        if ($chapterId !== null) {
+            $chStmt = $pdo->prepare('SELECT id FROM chapters WHERE id = :chid AND comic_id = :cid LIMIT 1');
+            $chStmt->bindValue(':chid', $chapterId, PDO::PARAM_INT);
+            $chStmt->bindValue(':cid', $comicId, PDO::PARAM_INT);
+            $chStmt->execute();
+            if ($chStmt->fetchColumn() === false) {
+                return iro_api_result(422, false, array(), 'Chapter tidak ditemukan pada komik ini.');
+            }
+        }
 
-    return iro_api_result(201, true, array(
-        'report_id' => (int) $pdo->lastInsertId(),
-        'comic_id' => $comicId,
-        'chapter_id' => $chapterId,
-        'status' => 'open',
-    ));
+        $ins = $pdo->prepare(
+            'INSERT INTO reports (user_id, comic_id, chapter_id, reason, details, status, created_at)
+             VALUES (:uid, :cid, :chid, :reason, :details, \'open\', NOW())'
+        );
+        $ins->bindValue(':uid', $userId, PDO::PARAM_INT);
+        $ins->bindValue(':cid', $comicId, PDO::PARAM_INT);
+        if ($chapterId === null) {
+            $ins->bindValue(':chid', null, PDO::PARAM_NULL);
+        } else {
+            $ins->bindValue(':chid', $chapterId, PDO::PARAM_INT);
+        }
+        $ins->bindValue(':reason', $reason, PDO::PARAM_STR);
+        $ins->bindValue(':details', $details, PDO::PARAM_STR);
+        $ins->execute();
+
+        return iro_api_result(201, true, array(
+            'report_id' => (int) $pdo->lastInsertId(),
+            'comic_id' => $comicId,
+            'chapter_id' => $chapterId,
+            'status' => 'open',
+        ));
+    } catch (PDOException $e) {
+        error_log('Iro Komik API [report]: ' . $e->getMessage());
+        return iro_api_result(500, false, array(), 'Terjadi kesalahan pada server.');
+    }
 }
 
 $scriptFilename = isset($_SERVER['SCRIPT_FILENAME']) ? (string) $_SERVER['SCRIPT_FILENAME'] : '';

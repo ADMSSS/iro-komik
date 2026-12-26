@@ -21,9 +21,9 @@
   .nav-desktop-only { display: none !important; }
   .hero-spotlight { padding: calc(var(--nav-h) + 12px) 0 18px; }
   .coverflow-edge { display: none; }
-  .coverflow-track { padding: 10px 10vw 8px; gap: 12px; }
-  .coverflow-slide { flex-basis: 150px; }
-  .coverflow-slide.is-active { flex-basis: 192px; }
+  .coverflow-track { padding: 16px 10vw 12px; gap: 12px; }
+  .coverflow-slide { flex-basis: 174px; transform: scale(0.86); }
+  .coverflow-slide.is-active { transform: scale(1.06); }
 
   .carousel-track > .comic-card { flex-basis: calc((100% - 20px) / 2.6); min-width: 124px; }
   .latest-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -60,7 +60,7 @@
     box-shadow: var(--shadow-lg);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     transform: translateX(-50%) scale(1);
-    transition: transform 0.24s ease, opacity 0.24s ease, padding 0.24s ease;
+    transition: transform 0.24s ease, opacity 0.24s ease;
     max-width: calc(100vw - 24px);
   }
   .bottom-nav-item {
@@ -75,14 +75,14 @@
 
   /* Collapsed pill state during scroll (expands again after 2000ms idle) */
   .bottom-nav.is-collapsed {
-    padding: 5px 8px;
     transform: translateX(-50%) scale(0.95);
     opacity: 0.94;
   }
-  .bottom-nav.is-collapsed .bottom-nav-item:not(.is-active) {
+  .bottom-nav.is-collapsed .bottom-nav-item:not(.is-active):not(.is-fallback-active) {
     display: none;
   }
-  .bottom-nav.is-collapsed .bottom-nav-item.is-active {
+  .bottom-nav.is-collapsed .bottom-nav-item.is-active,
+  .bottom-nav.is-collapsed .bottom-nav-item.is-fallback-active {
     flex-direction: row; gap: 7px; min-height: 40px; min-width: auto; padding: 4px 14px; font-size: 0.82rem;
   }
 }

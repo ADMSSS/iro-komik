@@ -183,6 +183,12 @@ function test_api_files_php7_constraints(): void
             'Forbidden PHP 8 match expression in ' . basename($file)
         );
         assert_contains('SCRIPT_FILENAME', $src, basename($file) . ' must guard direct execution for CLI testability');
+        $pdoPos = strpos($src, 'catch (PDOException');
+        assert_true($pdoPos !== false, basename($file) . ' must catch PDOException');
+        $rtPos = strpos($src, 'catch (RuntimeException');
+        if ($rtPos !== false) {
+            assert_true($pdoPos < $rtPos, basename($file) . ' must catch PDOException before RuntimeException');
+        }
     }
 }
 
@@ -210,6 +216,18 @@ function test_api_auth_contracts(): void
         assert_same(403, $badCsrf['status'], 'Missing CSRF must return 403');
         assert_false($badCsrf['payload']['ok']);
 
+        // Empty password_confirm must be rejected (422), not bypassed
+        $emptyConfirm = iro_api_auth_handle('POST', array(
+            'action' => 'register',
+            '_csrf' => $csrf,
+            'display_name' => 'Test Mismatch',
+            'username' => 'mis_' . $suffix,
+            'email' => 'mis_' . $suffix . '@example.test',
+            'password' => 'Reader123!',
+            'password_confirm' => '',
+        ));
+        assert_same(422, $emptyConfirm['status'], 'Empty password_confirm must be rejected with 422');
+
         // Register new user with role spoof attempt -> must force role=user
         $regUsername = 'reg_' . $suffix;
         $regEmail = $regUsername . '@example.test';
@@ -229,6 +247,17 @@ function test_api_auth_contracts(): void
         $userIds[] = $regUserId;
         assert_true(!empty($reg['payload']['data']['csrf_token']), 'Register must return csrf_token');
         $csrf = (string) $reg['payload']['data']['csrf_token'];
+
+        // Duplicate register must return 409
+        $dupReg = iro_api_auth_handle('POST', array(
+            'action' => 'register',
+            '_csrf' => $csrf,
+            'display_name' => 'Duplikat',
+            'username' => $regUsername,
+            'email' => 'dup_' . $regEmail,
+            'password' => 'Reader123!',
+        ));
+        assert_same(409, $dupReg['status'], 'Duplicate username register must return 409');
 
         // Initial title unlocked
         $titleCount = (int) db()->query('SELECT COUNT(*) FROM user_titles WHERE user_id = ' . $regUserId)->fetchColumn();
@@ -592,16 +621,39 @@ function test_api_collections_contracts(): void
         login_user_session($user);
         $csrf = api_test_make_csrf();
 
+        // Create with invalid comic_id must fail 404 and leave NO orphan collection
+        $beforeCols = (int) db()->query('SELECT COUNT(*) FROM collections WHERE user_id = ' . $user['id'])->fetchColumn();
+        $badCreate = iro_api_collections_handle('POST', array(
+            'action' => 'create',
+            '_csrf' => $csrf,
+            'title' => 'Orphan Check',
+            'comic_id' => 999999999,
+        ));
+        assert_same(404, $badCreate['status'], 'Create collection with invalid comic_id must return 404');
+        $afterCols = (int) db()->query('SELECT COUNT(*) FROM collections WHERE user_id = ' . $user['id'])->fetchColumn();
+        assert_same($beforeCols, $afterCols, 'Failed collection create must leave no orphan row');
+
         $create = iro_api_collections_handle('POST', array(
             'action' => 'create',
             '_csrf' => $csrf,
             'title' => 'Favorit Akhir Pekan',
             'description' => 'Daftar bacaan santai',
-            'is_public' => true,
+            'is_public' => false,
         ));
         assert_same(201, $create['status']);
         $colId = (int) $create['payload']['data']['id'];
         $collectionIds[] = $colId;
+
+        // Update omitting is_public must preserve existing private visibility (false)
+        $updateKeepPrivate = iro_api_collections_handle('POST', array(
+            'action' => 'update',
+            '_csrf' => $csrf,
+            'collection_id' => $colId,
+            'title' => 'Favorit Akhir Pekan Privat',
+            'description' => 'Tetap privat',
+        ));
+        assert_same(200, $updateKeepPrivate['status']);
+        assert_false($updateKeepPrivate['payload']['data']['collection']['is_public'], 'Update omitting is_public must preserve false');
 
         $update = iro_api_collections_handle('POST', array(
             'action' => 'update',
@@ -612,6 +664,7 @@ function test_api_collections_contracts(): void
             'is_public' => true,
         ));
         assert_same(200, $update['status']);
+        assert_true($update['payload']['data']['collection']['is_public']);
 
         $toggle = iro_api_collections_handle('POST', array(
             'action' => 'toggle_item',
