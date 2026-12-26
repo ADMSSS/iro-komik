@@ -614,3 +614,115 @@ function test_social_notifications_chapter_filter_and_global_announcements(): vo
     NotificationModel::markAllRead($enabledUser, null);
     assert_same(0, NotificationModel::getUnreadCounts($enabledUser)['total'], 'All notifications read');
 }
+
+function test_social_fix_round_1_guards_routes_and_cleanup(): void
+{
+    social_test_load();
+    social_test_reset_db();
+
+    $owner = social_test_insert_user('pemilik', 'pemilik@example.test');
+    $other = social_test_insert_user('lain', 'lain@example.test');
+    $admin = social_test_insert_user('adm', 'adm@example.test', 'super_admin');
+    $comicId = social_test_insert_comic('komik-fix', 'Komik Fix', 'manga');
+    $chapterId = social_test_insert_chapter($comicId, 3.0, 'Tiga');
+
+    // 1. Private vs public collection comments visibility + delete orphan cleanup
+    $privColId = CollectionModel::create($owner, 'Privat Rahasia', 'Rahasia', false);
+    $pubColId = CollectionModel::create($owner, 'Publik Terbuka', 'Untuk umum', true);
+
+    assert_throws(RuntimeException::class, static function () use ($other, $privColId): void {
+        ReviewCommentModel::addComment($other, 'collection', $privColId, 'Mencoba akses privat');
+    }, 'Non-owner cannot comment on private collection');
+
+    $privCommentId = ReviewCommentModel::addComment($owner, 'collection', $privColId, 'Catatan pemilik');
+    $pubCommentId = ReviewCommentModel::addComment($other, 'collection', $pubColId, 'Keren koleksinya!');
+
+    assert_same(0, ReviewCommentModel::listComments('collection', $privColId, 'best', 1, 20, null)['total'], 'Guest cannot read private collection comments');
+    assert_same(0, ReviewCommentModel::listComments('collection', $privColId, 'best', 1, 20, $other)['total'], 'Non-owner cannot read private collection comments');
+    assert_same(1, ReviewCommentModel::listComments('collection', $privColId, 'best', 1, 20, $owner)['total'], 'Owner can read private collection comments');
+    assert_same($privCommentId, ReviewCommentModel::listComments('collection', $privColId, 'best', 1, 20, $owner)['items'][0]['id'], 'Exact private comment returned to owner');
+    assert_same(1, ReviewCommentModel::listComments('collection', $pubColId, 'best', 1, 20, null)['total'], 'Guest can read public collection comments');
+    assert_same($pubCommentId, ReviewCommentModel::listComments('collection', $pubColId, 'best', 1, 20, null)['items'][0]['id'], 'Exact public comment returned to guest');
+    assert_same(0, ReviewCommentModel::listComments('collection', 999999, 'best', 1, 20, $owner)['total'], 'Missing collection returns empty comments');
+
+    // Verify listByUser('mine') and hiding newly-privatized collections in listByUser('liked')
+    $mineList = CollectionModel::listByUser($owner, 'mine', '');
+    assert_same(2, count($mineList), 'Owner mine tab lists both public and private collections');
+
+    CollectionModel::toggleLike($pubColId, $other);
+    assert_same(1, count(CollectionModel::listByUser($other, 'liked', '')), 'Liked public collection appears before privatization');
+
+    // Verify notification route uses collections.php?id=
+    $ownerNotifs = NotificationModel::listNotifications($owner, 'community', false, 10);
+    assert_contains('collections.php?id=' . $pubColId, $ownerNotifs[0]['link_url'], 'Collection like notification uses collections.php route');
+
+    CollectionModel::update($pubColId, $owner, 'Publik Terbuka', 'Sekarang privat', false);
+    assert_same(0, count(CollectionModel::listByUser($other, 'liked', '')), 'Newly-privatized collection hidden from other user liked tab');
+
+    // Deleting collection cleans up orphan polymorphic comments
+    assert_true(CollectionModel::delete($pubColId, $owner), 'Owner deletes collection');
+    $orphanStmt = db()->prepare('SELECT COUNT(*) FROM comments WHERE target_type = :t AND target_id = :id');
+    $orphanStmt->execute(array(':t' => 'collection', ':id' => $pubColId));
+    assert_same(0, (int) $orphanStmt->fetchColumn(), 'Orphan collection comments cleaned up on delete');
+
+    // 2. Locked post comment rejection + reply-to-post-author notification deduplication
+    $postId = CommunityModel::createPost($owner, 'general', 'Diskusi Deduplikasi', 'Isi diskusi');
+    $ownerParentCommentId = ReviewCommentModel::addComment($owner, 'post', $postId, 'Komentar penulis sendiri');
+    NotificationModel::markAllRead($owner, null);
+
+    $replyToAuthorCommentId = ReviewCommentModel::addComment($other, 'post', $postId, 'Balasan untuk penulis', $ownerParentCommentId);
+    assert_true($replyToAuthorCommentId > 0, 'Reply created on post');
+    $ownerAfterReply = NotificationModel::getUnreadCounts($owner);
+    assert_same(1, $ownerAfterReply['community'], 'Replying to post author comment sends only 1 deduplicated notification');
+
+    db()->prepare('UPDATE community_posts SET is_locked = 1 WHERE id = :id')->execute(array(':id' => $postId));
+    assert_throws(RuntimeException::class, static function () use ($other, $postId): void {
+        ReviewCommentModel::addComment($other, 'post', $postId, 'Coba komentar saat terkunci');
+    }, 'Locked community post rejects new comments');
+
+    // 3. Chapter link route alignment (read.php?chapter_id=) + sanitizeUrl control-char stripping
+    db()->prepare('INSERT INTO user_follows (user_id, comic_id, folder_status, notify_enabled) VALUES (:u, :c, :f, 1)')
+        ->execute(array(':u' => $other, ':c' => $comicId, ':f' => 'reading'));
+    NotificationModel::notifyChapterPublished($comicId, $chapterId, 'Komik Fix', 3.0, '/uploads/covers/komik-fix.webp');
+    $otherComicNotifs = NotificationModel::listNotifications($other, 'comic', false, 10);
+    assert_contains('read.php?chapter_id=' . $chapterId, $otherComicNotifs[0]['link_url'], 'Chapter notification uses read.php route');
+
+    $dirtyNotifId = NotificationModel::notifyUser($other, 'community', 'Uji Sanitize', 'Kontrol char', "read.php?\tchapter_id=7\r\n");
+    $otherCommNotifs = NotificationModel::listNotifications($other, 'community', false, 10);
+    $dirtyLink = '';
+    foreach ($otherCommNotifs as $n) {
+        if ((int) $n['id'] === $dirtyNotifId && !$n['is_announcement']) {
+            $dirtyLink = $n['link_url'];
+        }
+    }
+    assert_same('read.php?chapter_id=7', $dirtyLink, 'Control characters stripped from notification link URL');
+
+    // 4. Notification markOneRead cross-user isolation, non-announcement rejection & markAllRead('comic')
+    $annId = CommunityModel::createPost($admin, 'announcement', 'Info Baru', 'Pengumuman resmi', null, null, true);
+
+    // Owner tries to mark $other's notification read
+    NotificationModel::markOneRead($owner, $dirtyNotifId, false);
+    assert_same(2, NotificationModel::getUnreadCounts($other)['community'], 'Cross-user markOneRead does not affect target user');
+
+    // Trying to mark a normal post as announcement read does not create announcement_reads row
+    NotificationModel::markOneRead($other, $postId, true);
+    $annReadChk = db()->prepare('SELECT COUNT(*) FROM announcement_reads WHERE post_id = :pid AND user_id = :uid');
+    $annReadChk->execute(array(':pid' => $postId, ':uid' => $other));
+    assert_same(0, (int) $annReadChk->fetchColumn(), 'Non-announcement post ID rejected by markOneRead');
+
+    // markAllRead($other, 'comic') clears comic notif while preserving unread community & announcement
+    NotificationModel::markAllRead($other, 'comic');
+    $afterComicRead = NotificationModel::getUnreadCounts($other);
+    assert_same(0, $afterComicRead['comic'], 'Comic notifications cleared by markAllRead(comic)');
+    assert_same(2, $afterComicRead['community'], 'Community notification and announcement remain unread');
+
+    // Sanity check real announcement still unread
+    $annList = NotificationModel::listNotifications($other, 'community', true, 10);
+    $foundAnn = false;
+    foreach ($annList as $entry) {
+        if ($entry['is_announcement'] && (int) $entry['id'] === $annId) {
+            $foundAnn = true;
+        }
+    }
+    assert_true($foundAnn, 'Announcement remains unread after markAllRead(comic)');
+}

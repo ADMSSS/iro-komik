@@ -530,6 +530,23 @@ class ReviewCommentModel
         $orderSql = self::buildCommentSortSql($sort);
         $pdo = db();
 
+        if ($cleanType === 'collection') {
+            $colStmt = $pdo->prepare(
+                'SELECT user_id, is_public FROM collections WHERE id = :cid LIMIT 1'
+            );
+            $colStmt->bindValue(':cid', $targetId, PDO::PARAM_INT);
+            $colStmt->execute();
+            $col = $colStmt->fetch(PDO::FETCH_ASSOC);
+            if ($col === false) {
+                return self::buildPageResult(array(), 0, $safePage, $safePerPage);
+            }
+            $isPublicCol = ((int) $col['is_public']) === 1;
+            $isColOwner = ($viewerId !== null && $viewerId > 0 && $viewerId === (int) $col['user_id']);
+            if (!$isPublicCol && !$isColOwner) {
+                return self::buildPageResult(array(), 0, $safePage, $safePerPage);
+            }
+        }
+
         $cntStmt = $pdo->prepare(
             'SELECT COUNT(*)
              FROM comments
@@ -798,10 +815,10 @@ class ReviewCommentModel
     private static function buildCommentLink(string $targetType, int $targetId, int $commentId): string
     {
         if ($targetType === 'chapter') {
-            return 'reader.php?chapter_id=' . $targetId . '#comment-' . $commentId;
+            return 'read.php?chapter_id=' . $targetId . '#comment-' . $commentId;
         }
         if ($targetType === 'collection') {
-            return 'collection.php?id=' . $targetId . '#comment-' . $commentId;
+            return 'collections.php?id=' . $targetId . '#comment-' . $commentId;
         }
         if ($targetType === 'post') {
             return 'community.php?post=' . $targetId . '#comment-' . $commentId;

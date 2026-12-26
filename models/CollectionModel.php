@@ -346,7 +346,7 @@ class CollectionModel
                 'community',
                 'Koleksi Disukai',
                 $likerName . ' menyukai koleksi "' . $colTitle . '"',
-                'collection.php?id=' . $collectionId
+                'collections.php?id=' . $collectionId
             );
         }
 

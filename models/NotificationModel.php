@@ -38,7 +38,7 @@ class NotificationModel
         $title = self::limitText($comicTitle !== '' ? $comicTitle : 'Komik', 255);
         $chapterLabel = format_chapter_number($chapterNumber);
         $subtitle = self::limitText('Chapter ' . $chapterLabel . ' telah terbit', 255);
-        $linkUrl = self::limitText('reader.php?chapter_id=' . $chapterId, 512);
+        $linkUrl = self::limitText('read.php?chapter_id=' . $chapterId, 512);
         $thumb = self::sanitizeUrl($coverPath, 512);
 
         $startedTx = false;
@@ -382,8 +382,8 @@ class NotificationModel
             return '';
         }
 
-        $clean = preg_replace('/[\r\n]+/', '', $clean);
-        if (!is_string($clean)) {
+        $clean = preg_replace('/[\x00-\x1F\x7F]+/', '', $clean);
+        if (!is_string($clean) || $clean === '') {
             return '';
         }
 
