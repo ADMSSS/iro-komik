@@ -25,13 +25,17 @@ $channels = iro_social_links();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sedang Pemeliharaan — Iro Komik</title>
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/themes.css')); ?>">
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/app.css')); ?>">
+  <link rel="icon" type="image/png" href="<?php echo e(asset_url('assets/img/favicon.png')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">
 </head>
 <body>
   <main class="standalone-shell" style="text-align:center;">
     <div class="prose-card">
-      <div class="brand-mark" style="margin:0 auto 14px;width:48px;height:48px;font-size:1.3rem;" aria-hidden="true">I</div>
+      <div style="display:flex;justify-content:center;margin-bottom:16px;">
+        <img class="brand-logo brand-logo-dark" src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" style="height:40px;width:auto;" width="166" height="40">
+        <img class="brand-logo brand-logo-light" src="<?php echo e(asset_url('assets/img/logo-light.png')); ?>" alt="Iro Komik" style="height:40px;width:auto;" width="166" height="40">
+      </div>
       <span class="badge badge-accent">HTTP 503 &middot; Maintenance</span>
       <h1 style="margin:14px 0 8px;font-size:1.6rem;">Kami Sedang Pemeliharaan</h1>
       <p style="margin:0 auto 16px;max-width:480px;"><?php echo e($maintenanceMessage); ?></p>

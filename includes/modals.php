@@ -20,7 +20,11 @@ $iroThemePresets = array(
 <div class="modal-backdrop" id="authModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
   <div class="modal-dialog">
     <div class="modal-head">
-      <h2 class="modal-title" id="authModalTitle">Akun Iro Komik</h2>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <img class="brand-logo brand-logo-dark" src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" style="height:26px;width:auto;" width="108" height="26" decoding="async">
+        <img class="brand-logo brand-logo-light" src="<?php echo e(asset_url('assets/img/logo-light.png')); ?>" alt="Iro Komik" style="height:26px;width:auto;" width="108" height="26" decoding="async">
+        <h2 class="modal-title sr-only" id="authModalTitle">Akun Iro Komik</h2>
+      </div>
       <button type="button" class="icon-btn" data-modal-close aria-label="Tutup">&times;</button>
     </div>
     <div class="notif-tabs" style="margin-bottom:14px;">

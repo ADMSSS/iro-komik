@@ -81,19 +81,18 @@ if (!headers_sent()) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Login Panel Admin — Iro Komik</title>
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/themes.css')); ?>">
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/app.css')); ?>">
-  <link rel="stylesheet" href="<?php echo e(base_url('assets/css/admin.css')); ?>">
+  <link rel="icon" type="image/png" href="<?php echo e(asset_url('assets/img/favicon.png')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">
+  <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/admin.css')); ?>">
 </head>
 <body class="admin-body">
   <main class="login-shell">
     <section class="login-card" aria-labelledby="adminLoginHeading">
-      <div class="field-row" style="margin-bottom:18px;">
-        <span class="brand-mark" aria-hidden="true">I</span>
-        <div>
-          <h1 id="adminLoginHeading" style="margin:0;font-size:1.2rem;">Login Panel Admin</h1>
-          <div class="muted" style="font-size:0.8rem;">Akses terisolasi khusus Admin &amp; Super Admin</div>
-        </div>
+      <div style="margin-bottom:18px;">
+        <img src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" style="height:32px;width:auto;display:block;margin-bottom:10px;" width="133" height="32">
+        <h1 id="adminLoginHeading" style="margin:0;font-size:1.18rem;">Login Panel Admin</h1>
+        <div class="muted" style="font-size:0.8rem;margin-top:2px;">Akses terisolasi khusus Admin &amp; Super Admin</div>
       </div>
 
       <?php if ($error !== ''): ?>

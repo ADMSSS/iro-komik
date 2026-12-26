@@ -38,9 +38,9 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
         <?php endforeach; ?>
       </div>
 
-      <a class="brand" href="<?php echo e(base_url('index.php')); ?>">
-        <span class="brand-mark" aria-hidden="true">I</span>
-        <span>Iro Komik</span>
+      <a class="brand" href="<?php echo e(base_url('index.php')); ?>" aria-label="Iro Komik — Beranda">
+        <img class="brand-logo brand-logo-dark" src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" width="124" height="30" decoding="async">
+        <img class="brand-logo brand-logo-light" src="<?php echo e(asset_url('assets/img/logo-light.png')); ?>" alt="Iro Komik" width="124" height="30" decoding="async">
       </a>
     </div>
 

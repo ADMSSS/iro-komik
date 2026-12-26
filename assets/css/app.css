@@ -88,7 +88,11 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   gap: 16px; height: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 20px;
 }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; position: relative; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; flex-shrink: 0; }
+.brand-logo { display: block; height: 30px; width: auto; }
+.brand-logo-light { display: none; }
+html[data-mode="light"] .brand-logo-dark { display: none; }
+html[data-mode="light"] .brand-logo-light { display: block; }
 .brand-mark {
   display: inline-flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 9px;

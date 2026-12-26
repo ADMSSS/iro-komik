@@ -125,6 +125,7 @@ function admin_render_header(string $title, string $activeNav, array $admin): vo
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title><?php echo e($title); ?> — Panel Admin Iro Komik</title>
+  <link rel="icon" type="image/png" href="<?php echo e(asset_url('assets/img/favicon.png')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/admin.css')); ?>">
@@ -132,12 +133,9 @@ function admin_render_header(string $title, string $activeNav, array $admin): vo
 <body class="admin-body">
   <div class="admin-shell">
     <aside class="admin-sidebar" id="adminSidebar" aria-label="Navigasi Panel Admin">
-      <div class="admin-brand">
-        <span class="brand-mark" aria-hidden="true">I</span>
-        <div>
-          <div style="font-size:0.95rem;">Iro Komik</div>
-          <div class="muted" style="font-size:0.72rem;font-weight:500;">Panel <?php echo e($roleBadge); ?></div>
-        </div>
+      <div class="admin-brand" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <img src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" style="height:26px;width:auto;display:block;" width="108" height="26">
+        <div class="muted" style="font-size:0.72rem;font-weight:500;">Panel <?php echo e($roleBadge); ?></div>
       </div>
 
       <div class="admin-nav-group">Operasional</div>

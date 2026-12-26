@@ -23,6 +23,7 @@ if ($configJson === false) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?php echo e($pageTitle); ?></title>
   <meta name="description" content="<?php echo e($pageDescription); ?>">
+  <link rel="icon" type="image/png" href="<?php echo e(asset_url('assets/img/favicon.png')); ?>">
   <script>
     (function () {
       var presets = ['main','dark','midnight','nord','dusk','plum','rose','mocha','gruvbox','moss','forest','deep-teal'];
