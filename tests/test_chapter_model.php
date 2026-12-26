@@ -715,3 +715,201 @@ function test_decimal_chapter_navigation_list_summary_and_views(): void
         chapter_test_reset_db();
     }
 }
+
+function test_duplicate_zip_entries_rejected(): void
+{
+    chapter_test_load();
+    chapter_test_reset_db();
+
+    $tempFiles = array();
+    $comicId = 0;
+
+    try {
+        $adminId = chapter_test_insert_user('admin_dupzip', 'admin_dupzip@example.com', 'admin');
+        $comicId = chapter_test_insert_comic('dup-zip-test', 'Dup Zip Test');
+        $png1 = chapter_test_make_png(12, 34, 56);
+        $png2 = chapter_test_make_png(78, 90, 12);
+
+        // 1. Exact duplicate entry names (1.png + 1.png) via renameIndex
+        $rawPath = tempnam(sys_get_temp_dir(), 'iro_dup_exact_');
+        assert_true(is_string($rawPath) && $rawPath !== '', 'Could not allocate temp zip path');
+        $zipExact = $rawPath . '.zip';
+        @unlink($rawPath);
+        $tempFiles[] = $zipExact;
+
+        $z = new ZipArchive();
+        assert_true($z->open($zipExact, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true);
+        $z->addFromString('1.png', $png1);
+        $z->addFromString('2.png', $png2);
+        $z->close();
+
+        // Patch raw ZIP local/central directory entry name '2.png' -> '1.png' (same byte length)
+        $rawZipBytes = file_get_contents($zipExact);
+        assert_true(is_string($rawZipBytes) && $rawZipBytes !== '');
+        $patchedZipBytes = str_replace('2.png', '1.png', $rawZipBytes, $replaceCount);
+        assert_true($replaceCount >= 2, 'Expected local and central directory headers to be patched');
+        file_put_contents($zipExact, $patchedZipBytes);
+
+        $zCheck = new ZipArchive();
+        assert_true($zCheck->open($zipExact) === true);
+        assert_same(2, $zCheck->numFiles, 'Fixture ZIP must actually contain 2 entries with identical name');
+        assert_same('1.png', (string) $zCheck->statIndex(0)['name']);
+        assert_same('1.png', (string) $zCheck->statIndex(1)['name']);
+        $zCheck->close();
+
+        assert_throws(
+            InvalidArgumentException::class,
+            static function () use ($zipExact): void {
+                ChapterModel::validateZipEntries($zipExact);
+            },
+            'validateZipEntries must reject exact duplicate entry names'
+        );
+        assert_throws(
+            InvalidArgumentException::class,
+            static function () use ($comicId, $zipExact, $adminId): void {
+                ChapterModel::createFromZip($comicId, 1.0, 'Exact Dup', $zipExact, $adminId);
+            },
+            'createFromZip must reject exact duplicate entry names'
+        );
+
+        // 2. Case-insensitive duplicate entry names (1.png + 1.PNG)
+        $zipCase = chapter_test_create_zip(array(
+            array('name' => '1.png', 'content' => $png1),
+            array('name' => '1.PNG', 'content' => $png2),
+        ));
+        $tempFiles[] = $zipCase;
+        assert_throws(
+            InvalidArgumentException::class,
+            static function () use ($zipCase): void {
+                ChapterModel::validateZipEntries($zipCase);
+            },
+            'validateZipEntries must reject case-insensitive duplicate entry names'
+        );
+
+        // 3. Duplicate directory entries (sub/ + SUB/)
+        $dirRaw = tempnam(sys_get_temp_dir(), 'iro_dup_dir_');
+        assert_true(is_string($dirRaw) && $dirRaw !== '');
+        $zipDupDir = $dirRaw . '.zip';
+        @unlink($dirRaw);
+        $tempFiles[] = $zipDupDir;
+
+        $zd = new ZipArchive();
+        assert_true($zd->open($zipDupDir, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true);
+        $zd->addEmptyDir('sub');
+        $zd->addEmptyDir('SUB');
+        $zd->addFromString('sub/1.png', $png1);
+        $zd->close();
+        assert_throws(
+            InvalidArgumentException::class,
+            static function () use ($zipDupDir): void {
+                ChapterModel::validateZipEntries($zipDupDir);
+            },
+            'validateZipEntries must reject case-insensitive duplicate directories'
+        );
+
+        assert_same(array(), chapter_test_uploads_snapshot(), 'No files may be written on duplicate ZIP entries');
+        assert_same(0, (int) db()->query('SELECT COUNT(*) FROM chapters')->fetchColumn());
+        assert_same(0, (int) db()->query('SELECT COUNT(*) FROM chapter_pages')->fetchColumn());
+    } finally {
+        chapter_test_cleanup_temp($tempFiles);
+        if ($comicId > 0) {
+            chapter_test_cleanup_uploads_dir($comicId);
+        }
+        chapter_test_reset_db();
+    }
+}
+
+function test_cleanup_written_artifacts_on_mid_chapter_rollback(): void
+{
+    chapter_test_load();
+    chapter_test_reset_db();
+
+    $tempFiles = array();
+    $comicId = 0;
+    $pdo = db();
+    $triggerName = 'trg_iro_test_fail_page2';
+
+    try {
+        $adminId = chapter_test_insert_user('admin_rb', 'admin_rb@example.com', 'admin');
+        $comicId = chapter_test_insert_comic('rollback-artifact-test', 'Rollback Artifact Test');
+
+        $png1 = chapter_test_make_png(200, 10, 10);
+        $png2 = chapter_test_make_png(10, 200, 10);
+
+        $zipPath = chapter_test_create_zip(array(
+            array('name' => '1.png', 'content' => $png1),
+            array('name' => '2.png', 'content' => $png2),
+        ));
+        $tempFiles[] = $zipPath;
+
+        $tmp1 = tempnam(sys_get_temp_dir(), 'iro_rb1_');
+        $tmp2 = tempnam(sys_get_temp_dir(), 'iro_rb2_');
+        $tempFiles[] = $tmp1;
+        $tempFiles[] = $tmp2;
+        file_put_contents($tmp1, $png1);
+        file_put_contents($tmp2, $png2);
+
+        $filesList = array(
+            array('name' => '1.png', 'tmp_name' => $tmp1, 'size' => strlen($png1), 'error' => UPLOAD_ERR_OK),
+            array('name' => '2.png', 'tmp_name' => $tmp2, 'size' => strlen($png2), 'error' => UPLOAD_ERR_OK),
+        );
+
+        // Fail DB insert on page 2 after page 1 and page 2 files are written to disk
+        $pdo->exec('DROP TRIGGER IF EXISTS ' . $triggerName);
+        $pdo->exec(
+            'CREATE TRIGGER ' . $triggerName
+            . ' BEFORE INSERT ON chapter_pages FOR EACH ROW'
+            . ' BEGIN'
+            . '   IF NEW.page_number = 2 THEN'
+            . "     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Simulated page 2 failure';"
+            . '   END IF;'
+            . ' END'
+        );
+
+        // 1. Rollback cleanup in createFromZip()
+        assert_throws(
+            PDOException::class,
+            static function () use ($comicId, $zipPath, $adminId): void {
+                ChapterModel::createFromZip($comicId, 5.0, 'ZIP Rollback', $zipPath, $adminId);
+            },
+            'createFromZip must throw when page 2 DB insert fails'
+        );
+        assert_same(array(), chapter_test_uploads_snapshot(), 'createFromZip rollback must remove written files and empty dirs');
+        assert_same(0, (int) $pdo->query('SELECT COUNT(*) FROM chapters')->fetchColumn());
+        assert_same(0, (int) $pdo->query('SELECT COUNT(*) FROM chapter_pages')->fetchColumn());
+
+        // 2. Rollback cleanup in createFromUploadedFiles()
+        assert_throws(
+            PDOException::class,
+            static function () use ($comicId, $filesList, $adminId): void {
+                ChapterModel::createFromUploadedFiles($comicId, 6.0, 'Upload Rollback', $filesList, $adminId, false);
+            },
+            'createFromUploadedFiles must throw when page 2 DB insert fails'
+        );
+        assert_same(array(), chapter_test_uploads_snapshot(), 'createFromUploadedFiles rollback must remove written files and empty dirs');
+        assert_same(0, (int) $pdo->query('SELECT COUNT(*) FROM chapters')->fetchColumn());
+        assert_same(0, (int) $pdo->query('SELECT COUNT(*) FROM chapter_pages')->fetchColumn());
+
+        // 3. Direct partial-file cleanup verification via cleanupWrittenArtifacts()
+        $simComicDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'iro_cleanup_test_' . uniqid();
+        $simChapterDir = $simComicDir . DIRECTORY_SEPARATOR . 'ch-1';
+        assert_true(mkdir($simChapterDir, 0755, true));
+        $simPartial = $simChapterDir . DIRECTORY_SEPARATOR . '001.png';
+        file_put_contents($simPartial, 'partial-bytes');
+
+        $method = new ReflectionMethod('ChapterModel', 'cleanupWrittenArtifacts');
+        $method->setAccessible(true);
+        $method->invoke(null, array($simPartial), array($simComicDir, $simChapterDir));
+
+        assert_false(is_file($simPartial), 'cleanupWrittenArtifacts must unlink partial written file');
+        assert_false(is_dir($simChapterDir), 'cleanupWrittenArtifacts must remove empty chapter directory');
+        assert_false(is_dir($simComicDir), 'cleanupWrittenArtifacts must remove empty comic directory');
+    } finally {
+        $pdo->exec('DROP TRIGGER IF EXISTS ' . $triggerName);
+        chapter_test_cleanup_temp($tempFiles);
+        if ($comicId > 0) {
+            chapter_test_cleanup_uploads_dir($comicId);
+        }
+        chapter_test_reset_db();
+    }
+}

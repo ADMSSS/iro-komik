@@ -195,16 +195,7 @@ class ChapterModel
     {
         self::assertZipRuntimeAvailable();
 
-        if ($zipPath === '' || !is_file($zipPath) || !is_readable($zipPath)) {
-            throw new InvalidArgumentException('File arsip ZIP tidak ditemukan atau tidak dapat dibaca.');
-        }
-
-        $zip = new ZipArchive();
-        $openResult = $zip->open($zipPath);
-        if ($openResult !== true) {
-            throw new InvalidArgumentException('Arsip ZIP tidak valid atau rusak.');
-        }
-
+        $zip = self::openZipArchive($zipPath);
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         if ($finfo === false) {
             $zip->close();
@@ -212,91 +203,7 @@ class ChapterModel
         }
 
         try {
-            $numFiles = $zip->numFiles;
-            if ($numFiles <= 0) {
-                throw new InvalidArgumentException('Arsip ZIP kosong.');
-            }
-            if ($numFiles > self::MAX_ZIP_ENTRIES) {
-                throw new InvalidArgumentException('Jumlah entry dalam ZIP melebihi batas maksimum.');
-            }
-
-            $validEntries = array();
-            $reportedTotalBytes = 0;
-            $actualTotalBytes = 0;
-
-            for ($i = 0; $i < $numFiles; $i++) {
-                $stat = $zip->statIndex($i);
-                if (!is_array($stat)) {
-                    throw new InvalidArgumentException('Entry ZIP tidak dapat dibaca.');
-                }
-
-                $rawName = isset($stat['name']) ? (string) $stat['name'] : '';
-                self::assertSafeZipEntryPath($rawName);
-                self::assertSafeZipEntryMode($zip, $i, $rawName);
-
-                if (substr($rawName, -1) === '/') {
-                    continue;
-                }
-
-                $basename = basename($rawName);
-                if ($basename === '' || $basename[0] === '.') {
-                    throw new InvalidArgumentException('Nama file tidak valid di dalam ZIP: ' . $rawName);
-                }
-
-                $ext = strtolower((string) pathinfo($rawName, PATHINFO_EXTENSION));
-                if (!isset(self::ALLOWED_EXT_TO_MIME[$ext])) {
-                    throw new InvalidArgumentException('Ekstensi file tidak diizinkan di dalam ZIP: ' . $rawName);
-                }
-
-                $reportedSize = isset($stat['size']) ? (int) $stat['size'] : 0;
-                if ($reportedSize <= 0 || $reportedSize > self::MAX_PAGE_BYTES) {
-                    throw new InvalidArgumentException('Ukuran file di dalam ZIP tidak valid: ' . $rawName);
-                }
-
-                $reportedTotalBytes += $reportedSize;
-                if ($reportedTotalBytes > self::MAX_ZIP_TOTAL_BYTES) {
-                    throw new InvalidArgumentException('Total ukuran isi arsip ZIP melebihi batas maksimum.');
-                }
-
-                $bytes = self::readZipEntryBytes($zip, $rawName, self::MAX_PAGE_BYTES);
-                $actualSize = strlen($bytes);
-                if ($actualSize <= 0 || $actualSize > self::MAX_PAGE_BYTES || $actualSize !== $reportedSize) {
-                    throw new InvalidArgumentException('Ukuran aktual file di dalam ZIP tidak valid: ' . $rawName);
-                }
-
-                $actualTotalBytes += $actualSize;
-                if ($actualTotalBytes > self::MAX_ZIP_TOTAL_BYTES) {
-                    throw new InvalidArgumentException('Total ukuran aktual arsip ZIP melebihi batas maksimum.');
-                }
-
-                $detectedMime = finfo_buffer($finfo, $bytes);
-                if (!is_string($detectedMime) || $detectedMime !== self::ALLOWED_EXT_TO_MIME[$ext]) {
-                    throw new InvalidArgumentException('Tipe MIME file di dalam ZIP tidak sesuai gambar valid: ' . $rawName);
-                }
-
-                $validEntries[] = array(
-                    'index' => $i,
-                    'name' => $rawName,
-                    'basename' => $basename,
-                    'mime' => $detectedMime,
-                    'ext' => self::canonicalImageExtension($detectedMime),
-                    'size' => $actualSize,
-                );
-            }
-
-            if (count($validEntries) === 0) {
-                throw new InvalidArgumentException('Tidak ada file gambar valid di dalam arsip ZIP.');
-            }
-
-            usort($validEntries, static function (array $a, array $b): int {
-                $cmp = strnatcasecmp($a['name'], $b['name']);
-                if ($cmp !== 0) {
-                    return $cmp;
-                }
-                return $a['index'] <=> $b['index'];
-            });
-
-            return $validEntries;
+            return self::validateOpenZip($zip, $finfo);
         } finally {
             finfo_close($finfo);
             $zip->close();
@@ -366,11 +273,15 @@ class ChapterModel
                     ? move_uploaded_file($item['tmp_name'], $destPath)
                     : copy($item['tmp_name'], $destPath);
 
+                clearstatcache(true, $destPath);
+                if (is_file($destPath)) {
+                    $writtenFiles[] = $destPath;
+                }
+
                 if (!$moved || !is_file($destPath)) {
                     throw new RuntimeException('Gagal menyimpan halaman gambar: ' . $filename);
                 }
 
-                $writtenFiles[] = $destPath;
                 $pageStmt->bindValue(':chapter_id', $chapterId, PDO::PARAM_INT);
                 $pageStmt->bindValue(':page_number', $pageNumber, PDO::PARAM_INT);
                 $pageStmt->bindValue(':source_type', 'local', PDO::PARAM_STR);
@@ -399,13 +310,9 @@ class ChapterModel
     ): int {
         $normalizedNum = self::validateChapterMetadata($comicId, $chapterNum);
         $cleanTitle = self::normalizeChapterTitle($title);
-        $entries = self::validateZipEntries($zipTmpPath);
+        self::assertZipRuntimeAvailable();
 
-        $zip = new ZipArchive();
-        if ($zip->open($zipTmpPath) !== true) {
-            throw new RuntimeException('Gagal membuka ulang arsip ZIP.');
-        }
-
+        $zip = self::openZipArchive($zipTmpPath);
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         if ($finfo === false) {
             $zip->close();
@@ -419,6 +326,8 @@ class ChapterModel
         $chapterId = 0;
 
         try {
+            $entries = self::validateOpenZip($zip, $finfo);
+
             $pdo->beginTransaction();
             $chapterId = self::insertChapterRow($pdo, $comicId, $normalizedNum, $cleanTitle, $adminId);
             self::ensureStorageDirectories($paths, $createdDirs);
@@ -430,6 +339,11 @@ class ChapterModel
 
             foreach ($entries as $pos => $entry) {
                 $bytes = self::readZipEntryBytes($zip, $entry['name'], self::MAX_PAGE_BYTES);
+                $actualSize = strlen($bytes);
+                if ($actualSize <= 0 || $actualSize > self::MAX_PAGE_BYTES || $actualSize !== $entry['size']) {
+                    throw new InvalidArgumentException('Ukuran aktual entry ZIP tidak sesuai saat ekstraksi: ' . $entry['name']);
+                }
+
                 $detectedMime = finfo_buffer($finfo, $bytes);
                 if (!is_string($detectedMime) || $detectedMime !== $entry['mime']) {
                     throw new InvalidArgumentException('Validasi ulang MIME gagal untuk entry ZIP: ' . $entry['name']);
@@ -440,11 +354,15 @@ class ChapterModel
                 $destPath = $paths['abs_dir'] . DIRECTORY_SEPARATOR . $filename;
 
                 $written = file_put_contents($destPath, $bytes, LOCK_EX);
-                if ($written === false || $written !== strlen($bytes)) {
+                clearstatcache(true, $destPath);
+                if (is_file($destPath)) {
+                    $writtenFiles[] = $destPath;
+                }
+
+                if ($written === false || $written !== $actualSize) {
                     throw new RuntimeException('Gagal menulis halaman gambar dari ZIP: ' . $filename);
                 }
 
-                $writtenFiles[] = $destPath;
                 $pageStmt->bindValue(':chapter_id', $chapterId, PDO::PARAM_INT);
                 $pageStmt->bindValue(':page_number', $pageNumber, PDO::PARAM_INT);
                 $pageStmt->bindValue(':source_type', 'local', PDO::PARAM_STR);
@@ -565,6 +483,120 @@ class ChapterModel
         if (!function_exists('finfo_open')) {
             throw new RuntimeException('Ekstensi PHP fileinfo tidak tersedia.');
         }
+    }
+
+    private static function openZipArchive(string $zipPath): ZipArchive
+    {
+        if ($zipPath === '' || !is_file($zipPath) || !is_readable($zipPath)) {
+            throw new InvalidArgumentException('File arsip ZIP tidak ditemukan atau tidak dapat dibaca.');
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            throw new InvalidArgumentException('Arsip ZIP tidak valid atau rusak.');
+        }
+
+        return $zip;
+    }
+
+    private static function validateOpenZip(ZipArchive $zip, $finfo): array
+    {
+        $numFiles = $zip->numFiles;
+        if ($numFiles <= 0) {
+            throw new InvalidArgumentException('Arsip ZIP kosong.');
+        }
+        if ($numFiles > self::MAX_ZIP_ENTRIES) {
+            throw new InvalidArgumentException('Jumlah entry dalam ZIP melebihi batas maksimum.');
+        }
+
+        $validEntries = array();
+        $seenExact = array();
+        $seenLower = array();
+        $reportedTotalBytes = 0;
+        $actualTotalBytes = 0;
+
+        for ($i = 0; $i < $numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            if (!is_array($stat)) {
+                throw new InvalidArgumentException('Entry ZIP tidak dapat dibaca.');
+            }
+
+            $rawName = isset($stat['name']) ? (string) $stat['name'] : '';
+            self::assertSafeZipEntryPath($rawName);
+            self::assertSafeZipEntryMode($zip, $i, $rawName);
+
+            $lowerName = function_exists('mb_strtolower')
+                ? mb_strtolower($rawName, 'UTF-8')
+                : strtolower($rawName);
+            if (isset($seenExact[$rawName]) || isset($seenLower[$lowerName])) {
+                throw new InvalidArgumentException('Nama entry duplikat terdeteksi di dalam ZIP: ' . $rawName);
+            }
+            $seenExact[$rawName] = true;
+            $seenLower[$lowerName] = true;
+
+            if (substr($rawName, -1) === '/') {
+                continue;
+            }
+
+            $basename = basename($rawName);
+            if ($basename === '' || $basename[0] === '.') {
+                throw new InvalidArgumentException('Nama file tidak valid di dalam ZIP: ' . $rawName);
+            }
+
+            $ext = strtolower((string) pathinfo($rawName, PATHINFO_EXTENSION));
+            if (!isset(self::ALLOWED_EXT_TO_MIME[$ext])) {
+                throw new InvalidArgumentException('Ekstensi file tidak diizinkan di dalam ZIP: ' . $rawName);
+            }
+
+            $reportedSize = isset($stat['size']) ? (int) $stat['size'] : 0;
+            if ($reportedSize <= 0 || $reportedSize > self::MAX_PAGE_BYTES) {
+                throw new InvalidArgumentException('Ukuran file di dalam ZIP tidak valid: ' . $rawName);
+            }
+
+            $reportedTotalBytes += $reportedSize;
+            if ($reportedTotalBytes > self::MAX_ZIP_TOTAL_BYTES) {
+                throw new InvalidArgumentException('Total ukuran isi arsip ZIP melebihi batas maksimum.');
+            }
+
+            $bytes = self::readZipEntryBytes($zip, $rawName, self::MAX_PAGE_BYTES);
+            $actualSize = strlen($bytes);
+            if ($actualSize <= 0 || $actualSize > self::MAX_PAGE_BYTES || $actualSize !== $reportedSize) {
+                throw new InvalidArgumentException('Ukuran aktual file di dalam ZIP tidak valid: ' . $rawName);
+            }
+
+            $actualTotalBytes += $actualSize;
+            if ($actualTotalBytes > self::MAX_ZIP_TOTAL_BYTES) {
+                throw new InvalidArgumentException('Total ukuran aktual arsip ZIP melebihi batas maksimum.');
+            }
+
+            $detectedMime = finfo_buffer($finfo, $bytes);
+            if (!is_string($detectedMime) || $detectedMime !== self::ALLOWED_EXT_TO_MIME[$ext]) {
+                throw new InvalidArgumentException('Tipe MIME file di dalam ZIP tidak sesuai gambar valid: ' . $rawName);
+            }
+
+            $validEntries[] = array(
+                'index' => $i,
+                'name' => $rawName,
+                'basename' => $basename,
+                'mime' => $detectedMime,
+                'ext' => self::canonicalImageExtension($detectedMime),
+                'size' => $actualSize,
+            );
+        }
+
+        if (count($validEntries) === 0) {
+            throw new InvalidArgumentException('Tidak ada file gambar valid di dalam arsip ZIP.');
+        }
+
+        usort($validEntries, static function (array $a, array $b): int {
+            $cmp = strnatcasecmp($a['name'], $b['name']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            return $a['index'] <=> $b['index'];
+        });
+
+        return $validEntries;
     }
 
     private static function assertSafeZipEntryPath(string $rawName): void
