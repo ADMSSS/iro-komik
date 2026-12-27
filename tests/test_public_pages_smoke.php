@@ -380,8 +380,8 @@ function smoke_seed_fixtures(): array
         $chId = (int) $pdo->lastInsertId();
         if ($i === 1) {
             $ids['chapter_id'] = $chId;
-            $pdo->prepare("INSERT INTO chapter_pages (chapter_id, page_number, image_source_type, image_path) VALUES (:ch, 1, 'url', 'https://example.com/page1.jpg')")
-                ->execute(array(':ch' => $chId));
+            $pdo->prepare("INSERT INTO chapter_pages (chapter_id, page_number, image_source_type, image_path) VALUES (:ch, 1, 'url', 'https://example.com/page1.jpg'), (:ch2, 2, 'url', 'https://example.com/page2.jpg')")
+                ->execute(array(':ch' => $chId, ':ch2' => $chId));
             $pdo->prepare("INSERT INTO comic_trackers (comic_id, provider, external_id, external_url, external_score) VALUES (:c, 'anilist', '12345', 'https://anilist.co/manga/12345', 8.70)")
                 ->execute(array(':c' => $cid));
         }
@@ -586,7 +586,9 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('id="readerDock"', $reader['body']);
         assert_contains('id="readerChapterModal"', $reader['body']);
         assert_contains('id="readerSettingsPanel"', $reader['body']);
+        assert_contains('fetchpriority="high" decoding="async"', $reader['body']);
         assert_contains('loading="lazy" decoding="async"', $reader['body']);
+        assert_contains('Pengaturan Baca', $reader['body']);
         assert_contains('data-reader-mode="long"', $reader['body']);
         assert_contains('data-reader-mode="webtoon"', $reader['body']);
         assert_contains('data-reader-mode="paged"', $reader['body']);

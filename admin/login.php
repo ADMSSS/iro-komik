@@ -80,7 +80,8 @@ if (!headers_sent()) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Login Panel Admin — Iro Komik</title>
+  <meta name="theme-color" content="#13171b">
+  <title>Login Panel Admin | Iro Komik</title>
   <link rel="icon" type="image/png" href="<?php echo e(asset_url('assets/img/favicon.png')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">

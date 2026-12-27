@@ -145,7 +145,7 @@ admin_render_header('Misi & Gelar Pembaca', 'titles', $admin);
     </div>
 
     <div class="field">
-      <label for="missionDesc">Deskripsi Misi (opsional — otomatis dibuat dari syarat jika dikosongkan)</label>
+      <label for="missionDesc">Deskripsi Misi (opsional, otomatis dibuat dari syarat jika dikosongkan)</label>
       <input type="text" id="missionDesc" name="description" class="input" maxlength="255" value="<?php echo e((string) ($editing['description'] ?? '')); ?>" placeholder="Contoh: Baca minimal 100 judul komik bergenre Action.">
     </div>
 

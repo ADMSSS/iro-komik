@@ -89,7 +89,7 @@ if ($detailId > 0) {
         exit;
     }
     $commentsRes = ReviewCommentModel::listComments('collection', $detailId, 'best', 1, 50, $viewerId);
-    $pageTitle = (string) $detail['title'] . ' — Koleksi Iro Komik';
+    $pageTitle = (string) $detail['title'] . ' | Koleksi Iro Komik';
     $pageDescription = trim((string) $detail['description']) !== ''
         ? iro_excerpt_utf8((string) $detail['description'], 155)
         : 'Koleksi kurasi komik di Iro Komik.';
@@ -181,7 +181,10 @@ if ($detailId > 0) {
       <section style="margin-top:22px;" aria-label="Daftar komik dalam koleksi">
         <h2 class="section-title" style="margin-bottom:14px;">Daftar Komik (<?php echo count($detail['items']); ?>)</h2>
         <?php if (count($detail['items']) === 0): ?>
-          <div class="empty-state muted">Koleksi ini belum memiliki komik.</div>
+          <div class="empty-state muted">
+            Koleksi ini belum memiliki komik.
+            <div class="empty-state-actions"><a class="btn btn-primary btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Cari Komik</a></div>
+          </div>
         <?php else: ?>
           <div class="latest-grid">
             <?php foreach ($detail['items'] as $item): ?>
@@ -261,7 +264,7 @@ $sort = trim((string) ($_GET['sort'] ?? 'popular'));
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $publicRes = CollectionModel::listPublic($search, $sort, $page, 12);
 
-$pageTitle = 'Koleksi Pembaca — Iro Komik';
+$pageTitle = 'Koleksi Pembaca | Iro Komik';
 $pageDescription = 'Jelajahi daftar koleksi komik pilihan komunitas pembaca Iro Komik.';
 require __DIR__ . '/includes/head.php';
 require __DIR__ . '/includes/navbar.php';
@@ -320,7 +323,10 @@ require __DIR__ . '/includes/navbar.php';
   <section aria-label="Daftar koleksi publik">
     <h2 class="sr-only">Daftar Koleksi</h2>
     <?php if (count($publicRes['items']) === 0): ?>
-      <div class="empty-state muted">Belum ada koleksi publik yang ditemukan.</div>
+      <div class="empty-state muted">
+        Belum ada koleksi publik yang sesuai dengan pencarian ini.
+        <div class="empty-state-actions"><a class="btn btn-sm" href="<?php echo e(base_url('collections.php')); ?>">Tampilkan Semua Koleksi</a></div>
+      </div>
     <?php else: ?>
       <div class="collection-grid">
         <?php foreach ($publicRes['items'] as $col): ?>
@@ -329,7 +335,7 @@ require __DIR__ . '/includes/navbar.php';
             <a href="<?php echo e($colUrl); ?>" class="collection-mosaic" aria-label="Lihat koleksi <?php echo e((string) $col['title']); ?>">
               <?php for ($m = 0; $m < 4; $m++): ?>
                 <?php $preview = $col['preview_covers'][$m] ?? ''; ?>
-                <img src="<?php echo e(iro_cover_src($preview)); ?>" alt="" loading="lazy" decoding="async">
+                <img src="<?php echo e(iro_cover_src($preview)); ?>" alt="" width="160" height="120" loading="lazy" decoding="async">
               <?php endfor; ?>
             </a>
             <h3 style="margin:0;font-size:1.02rem;"><a href="<?php echo e($colUrl); ?>"><?php echo e((string) $col['title']); ?></a></h3>

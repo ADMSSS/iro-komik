@@ -19,14 +19,14 @@ if ($adEnabled):
   <?php if ($adImg !== ''): ?>
     <?php if ($adUrl !== ''): ?>
       <a href="<?php echo e($adUrl); ?>" target="_blank" rel="noopener noreferrer nofollow" class="ad-link">
-        <img src="<?php echo e($adImg); ?>" alt="<?php echo e($adAlt); ?>" loading="lazy" decoding="async">
+        <img src="<?php echo e($adImg); ?>" alt="<?php echo e($adAlt); ?>" width="1200" height="140" loading="lazy" decoding="async">
       </a>
     <?php else: ?>
-      <img src="<?php echo e($adImg); ?>" alt="<?php echo e($adAlt); ?>" loading="lazy" decoding="async">
+      <img src="<?php echo e($adImg); ?>" alt="<?php echo e($adAlt); ?>" width="1200" height="140" loading="lazy" decoding="async">
     <?php endif; ?>
   <?php else: ?>
     <div class="ad-placeholder">
-      <strong>Iro Komik Sponsor</strong> &middot; <span class="muted"><?php echo e($slotLabel); ?></span>
+      <span class="muted">Ruang Sponsor Iro Komik (<?php echo e($slotLabel); ?>)</span>
     </div>
   <?php endif; ?>
 </aside>

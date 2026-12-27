@@ -66,7 +66,7 @@ $prevId = $chapter['prev_chapter_id'] !== null ? (int) $chapter['prev_chapter_id
 $nextId = $chapter['next_chapter_id'] !== null ? (int) $chapter['next_chapter_id'] : null;
 $comicUrl = base_url('comic.php?slug=' . rawurlencode((string) $chapter['comic_slug']));
 $pageCount = count($chapter['pages']);
-$pageTitle = (string) $chapter['comic_title'] . ' Ch. ' . $chapterLabel . ' — Iro Komik';
+$pageTitle = (string) $chapter['comic_title'] . ' Ch. ' . $chapterLabel . ' | Iro Komik';
 $pageDescription = 'Baca ' . (string) $chapter['comic_title'] . ' Chapter ' . $chapterLabel . ' Bahasa Indonesia di Iro Komik.';
 $bodyClass = 'page-reader';
 $activeNav = 'browse';
@@ -79,7 +79,7 @@ require __DIR__ . '/includes/navbar.php';
   <div class="reader-bar">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <a class="btn btn-sm" href="<?php echo e($comicUrl); ?>"><?php echo e((string) $chapter['comic_title']); ?></a>
-      <h1 style="margin:0;font-size:1rem;">Ch. <?php echo e($chapterLabel); ?><?php echo trim((string) $chapter['title']) !== '' ? ' — ' . e((string) $chapter['title']) : ''; ?></h1>
+      <h1 style="margin:0;font-size:1rem;">Ch. <?php echo e($chapterLabel); ?><?php echo trim((string) $chapter['title']) !== '' ? ': ' . e((string) $chapter['title']) : ''; ?></h1>
     </div>
 
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -91,7 +91,7 @@ require __DIR__ . '/includes/navbar.php';
         <?php foreach ($allChapters as $opt): ?>
           <?php $optUrl = base_url('read.php?chapter_id=' . (int) $opt['id']); ?>
           <option value="<?php echo e($optUrl); ?>"<?php echo (int) $opt['id'] === $chapterId ? ' selected' : ''; ?>>
-            Ch. <?php echo e(format_chapter_number((float) $opt['chapter_number'])); ?><?php echo trim((string) $opt['title']) !== '' ? ' — ' . e((string) $opt['title']) : ''; ?>
+            Ch. <?php echo e(format_chapter_number((float) $opt['chapter_number'])); ?><?php echo trim((string) $opt['title']) !== '' ? ': ' . e((string) $opt['title']) : ''; ?>
           </option>
         <?php endforeach; ?>
       </select>
@@ -107,7 +107,7 @@ require __DIR__ . '/includes/navbar.php';
       <span><strong>Mode Antrean Aktif</strong> &middot; <?php echo $iroQueueCount; ?> chapter di antrean baca</span>
       <span style="display:flex;gap:8px;align-items:center;">
         <a class="section-link" href="<?php echo e(base_url('user.php?tab=queue')); ?>">Kelola Antrean</a>
-        <button type="button" class="btn btn-primary btn-sm" data-queue-next>Lanjut Antrean &rarr;</button>
+        <button type="button" class="btn btn-primary btn-sm" data-queue-next>Lanjut Antrean</button>
       </span>
     </div>
   <?php endif; ?>
@@ -128,8 +128,9 @@ require __DIR__ . '/includes/navbar.php';
               <span class="reader-page-num" aria-hidden="true"><?php echo (int) $pg['page_number']; ?></span>
               <img class="reader-page"
                    src="<?php echo e($pageSrc); ?>"
-                   alt="Halaman <?php echo (int) $pg['page_number']; ?> — <?php echo e((string) $chapter['comic_title']); ?> Ch. <?php echo e($chapterLabel); ?>"
-                   loading="lazy" decoding="async">
+                   alt="Halaman <?php echo (int) $pg['page_number']; ?>, <?php echo e((string) $chapter['comic_title']); ?> Ch. <?php echo e($chapterLabel); ?>"
+                   width="800" height="1200"
+                   <?php echo $idx === 0 ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"'; ?>>
             </div>
           <?php endif; ?>
         <?php endforeach; ?>
@@ -210,14 +211,12 @@ require __DIR__ . '/includes/navbar.php';
   </div>
 </main>
 
-<!-- Floating Single Page Pagination Bar (shown only in Single page mode) -->
 <nav class="reader-pager" id="readerPager" hidden aria-label="Navigasi halaman">
   <button type="button" class="reader-pager-btn" id="readerPrevPage">&larr; Page</button>
   <span class="reader-pager-count" id="readerPageIndicator">Page 1 / <?php echo max(1, $pageCount); ?></span>
   <button type="button" class="reader-pager-btn" id="readerNextPage">Page &rarr;</button>
 </nav>
 
-<!-- Reader Chapter List Modal -->
 <div class="reader-panel-backdrop" id="readerChapterModal" aria-hidden="true">
   <div class="reader-modal-card" role="dialog" aria-modal="true" aria-labelledby="readerChapterTitle">
     <div class="reader-panel-head">
@@ -258,10 +257,9 @@ require __DIR__ . '/includes/navbar.php';
   </div>
 </div>
 
-<!-- Unified Reader Settings Panel (includes Image width & height controls) -->
 <div class="reader-settings-pop" id="readerSettingsPanel" role="dialog" aria-labelledby="readerSettingsTitle" hidden>
   <div class="reader-panel-head">
-    <h2 class="reader-panel-title" id="readerSettingsTitle">Reader settings</h2>
+    <h2 class="reader-panel-title" id="readerSettingsTitle">Pengaturan Baca</h2>
     <button type="button" class="reader-panel-close" data-reader-close aria-label="Tutup pengaturan baca">&times;</button>
   </div>
 
@@ -350,7 +348,6 @@ require __DIR__ . '/includes/navbar.php';
   </div>
 </div>
 
-<!-- Floating Bottom Reader Control Dock -->
 <nav class="reader-dock" id="readerDock" aria-label="Kontrol baca komik">
   <button type="button" class="reader-dock-btn" id="readerChaptersBtn" aria-haspopup="dialog" aria-controls="readerChapterModal" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -379,7 +376,7 @@ require __DIR__ . '/includes/navbar.php';
       <line x1="4" y1="17" x2="20" y2="17"></line>
       <circle cx="15" cy="17" r="2.2" fill="currentColor"></circle>
     </svg>
-    <span>Settings</span>
+    <span>Pengaturan</span>
   </button>
 
   <span class="reader-dock-sep" aria-hidden="true"></span>

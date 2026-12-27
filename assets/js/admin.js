@@ -16,10 +16,34 @@
   function initSidebarToggle() {
     var btn = qs('[data-admin-menu]');
     var sidebar = qs('#adminSidebar');
+    var backdrop = qs('#adminSidebarBackdrop');
+    var closeBtn = qs('[data-admin-menu-close]');
     if (!btn || !sidebar) return;
-    btn.addEventListener('click', function () {
-      var open = sidebar.classList.toggle('is-open');
+
+    function setOpen(open, restoreFocus) {
+      sidebar.classList.toggle('is-open', open);
+      if (backdrop) backdrop.classList.toggle('is-open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && closeBtn) {
+        setTimeout(function () { closeBtn.focus(); }, 30);
+      } else if (!open && restoreFocus) {
+        btn.focus();
+      }
+    }
+
+    btn.addEventListener('click', function () {
+      setOpen(!sidebar.classList.contains('is-open'), false);
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { setOpen(false, true); });
+    }
+    if (backdrop) {
+      backdrop.addEventListener('click', function () { setOpen(false, true); });
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && sidebar.classList.contains('is-open')) {
+        setOpen(false, true);
+      }
     });
   }
 

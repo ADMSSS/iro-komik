@@ -334,7 +334,7 @@ admin_render_header('Kelola Komik & API Pelacak', 'comics', $admin);
           <tr>
             <td>
               <?php if ($thumb !== ''): ?>
-                <img class="admin-thumb" src="<?php echo e($thumb); ?>" alt="Cover <?php echo e((string) $row['title']); ?>">
+                <img class="admin-thumb" src="<?php echo e($thumb); ?>" alt="Cover <?php echo e((string) $row['title']); ?>" width="40" height="60" loading="lazy" decoding="async">
               <?php else: ?>
                 <span class="muted">-</span>
               <?php endif; ?>

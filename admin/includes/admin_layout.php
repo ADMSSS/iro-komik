@@ -124,18 +124,24 @@ function admin_render_header(string $title, string $activeNav, array $admin): vo
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title><?php echo e($title); ?> — Panel Admin Iro Komik</title>
+  <meta name="theme-color" content="#13171b">
+  <title><?php echo e($title); ?> | Panel Admin Iro Komik</title>
   <link rel="icon" type="image/png" href="<?php echo e(asset_url('assets/img/favicon.png')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/admin.css')); ?>">
 </head>
 <body class="admin-body">
+  <a class="skip-link" href="#adminMainContent">Lewati ke konten utama</a>
+  <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" aria-hidden="true"></div>
   <div class="admin-shell">
     <aside class="admin-sidebar" id="adminSidebar" aria-label="Navigasi Panel Admin">
-      <div class="admin-brand" style="flex-direction:column;align-items:flex-start;gap:4px;">
-        <img src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" style="height:26px;width:auto;display:block;" width="108" height="26">
-        <div class="muted" style="font-size:0.72rem;font-weight:500;">Panel <?php echo e($roleBadge); ?></div>
+      <div class="admin-brand">
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">
+          <img src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" style="height:26px;width:auto;display:block;" width="108" height="26">
+          <div class="muted" style="font-size:0.75rem;font-weight:500;">Panel <?php echo e($roleBadge); ?></div>
+        </div>
+        <button type="button" class="icon-btn admin-sidebar-close" data-admin-menu-close aria-label="Tutup menu admin">&times;</button>
       </div>
 
       <div class="admin-nav-group">Operasional</div>
@@ -159,7 +165,7 @@ function admin_render_header(string $title, string $activeNav, array $admin): vo
           <div style="font-size:0.85rem;font-weight:600;"><?php echo e((string) ($admin['display_name'] ?? 'Admin')); ?></div>
           <div class="muted" style="font-size:0.75rem;">@<?php echo e((string) ($admin['username'] ?? '')); ?> &middot; <?php echo e($roleBadge); ?></div>
         </div>
-        <a class="admin-nav-link" href="<?php echo e(base_url('index.php')); ?>" target="_blank" rel="noopener noreferrer">Lihat Situs Publik &rsaquo;</a>
+        <a class="admin-nav-link" href="<?php echo e(base_url('index.php')); ?>" target="_blank" rel="noopener noreferrer">Lihat Situs Publik</a>
         <form method="post" action="<?php echo e(base_url('admin/logout.php')); ?>" style="margin-top:6px;">
           <input type="hidden" name="_csrf" value="<?php echo e(csrf_token()); ?>">
           <button type="submit" class="btn btn-danger btn-sm btn-block">Keluar Panel Admin</button>
@@ -175,7 +181,7 @@ function admin_render_header(string $title, string $activeNav, array $admin): vo
         </div>
         <span class="badge <?php echo $isSuper ? 'badge-gold' : 'badge-accent'; ?>"><?php echo e($roleBadge); ?></span>
       </header>
-      <main class="admin-content">
+      <main class="admin-content" id="adminMainContent">
         <?php if ($flash !== null): ?>
           <div class="admin-alert <?php echo ($flash['type'] ?? 'success') === 'error' ? 'is-error' : 'is-success'; ?>" role="status">
             <?php echo e((string) ($flash['message'] ?? '')); ?>

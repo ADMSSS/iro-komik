@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap_public.php';
 
-$pageTitle = 'Kebijakan Privasi — Iro Komik';
+$pageTitle = 'Kebijakan Privasi | Iro Komik';
 $pageDescription = 'Penjelasan penggunaan data akun, riwayat baca, cookie sesi, dan preferensi tema di Iro Komik.';
 $activeNav = '';
 

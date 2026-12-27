@@ -15,7 +15,7 @@ if (!headers_sent()) {
 
 $maintenanceMessage = trim(get_setting(
     'maintenance_message',
-    'Iro Komik sedang menjalani pemeliharaan singkat untuk meningkatkan kenyamanan membaca. Kami akan segera kembali!'
+    'Iro Komik sedang menjalani pemeliharaan singkat untuk meningkatkan kenyamanan membaca. Kami akan segera kembali.'
 ));
 $maintenanceEta = trim(get_setting('maintenance_eta', 'Segera kembali'));
 $channels = iro_social_links();
@@ -24,7 +24,8 @@ $channels = iro_social_links();
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sedang Pemeliharaan — Iro Komik</title>
+  <meta name="theme-color" content="#13171b">
+  <title>Sedang Pemeliharaan | Iro Komik</title>
   <link rel="icon" type="image/png" href="<?php echo e(asset_url('assets/img/favicon.png')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/themes.css')); ?>">
   <link rel="stylesheet" href="<?php echo e(asset_url('assets/css/app.css')); ?>">

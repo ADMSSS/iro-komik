@@ -57,27 +57,28 @@ function iro_render_comic_card(array $comic, array $opts = array()): string
         . ' data-comic-url="' . e($comicUrl) . '"'
         . ' data-comic-title="' . e($title) . '">';
     $html .= '<div class="comic-cover">';
-    if ($rank > 0) {
-        $html .= '<span class="rank-badge">#' . $rank . '</span>';
-    }
     $html .= '<div class="cover-top">';
-    $html .= $rank > 0
-        ? '<span></span>'
-        : '<span class="cover-tag">' . e(strtoupper($type)) . '</span>';
+    $html .= '<span class="cover-tag">' . e(iro_type_label($type)) . '</span>';
     if ($rating > 0) {
         $html .= '<span class="cover-score">&#9733; ' . number_format($rating, 1) . '</span>';
     }
     $html .= '</div>';
     $html .= '<a href="' . e($comicUrl) . '" class="comic-cover-link">';
-    $html .= '<img src="' . e($coverPath) . '" alt="Sampul ' . e($title) . '" loading="lazy" decoding="async">';
+    $html .= '<img src="' . e($coverPath) . '" alt="Sampul ' . e($title) . '" width="200" height="300" loading="lazy" decoding="async">';
     $html .= '</a>';
     $html .= '<div class="comic-hover">';
     $html .= '<div class="comic-hover-syn">' . e($hoverSyn) . '</div>';
     $html .= '<div class="comic-hover-actions">';
     $html .= '<a class="btn btn-primary btn-sm" href="' . e($readUrl) . '">Baca</a>';
-    $html .= '<a class="btn btn-sm" href="' . e($comicUrl) . '" aria-label="Detail ' . e($title) . '">&rarr;</a>';
+    $html .= '<a class="btn btn-sm" href="' . e($comicUrl) . '" aria-label="Detail ' . e($title) . '">Detail</a>';
     $html .= '</div></div></div>';
-    $html .= '<' . $headingTag . ' class="comic-title"><a href="' . e($comicUrl) . '">' . e($title) . '</a></' . $headingTag . '>';
+    if ($rank > 0) {
+        $rankClass = $rank <= 3 ? 'rank-badge is-top' : 'rank-badge';
+        $html .= '<div class="comic-head-row"><span class="' . $rankClass . '">#' . $rank . '</span>'
+            . '<' . $headingTag . ' class="comic-title"><a href="' . e($comicUrl) . '">' . e($title) . '</a></' . $headingTag . '></div>';
+    } else {
+        $html .= '<' . $headingTag . ' class="comic-title"><a href="' . e($comicUrl) . '">' . e($title) . '</a></' . $headingTag . '>';
+    }
     $html .= '<div class="comic-meta">' . e($metaText) . '</div>';
     if ($showProgress) {
         $pctVal = (int) round($progressPercent);

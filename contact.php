@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':subject' => $subject,
                 ':message' => $message,
             ));
-            iro_public_flash('Pesan Anda berhasil dikirim. Terima kasih telah menghubungi Iro Komik!', 'success');
+            iro_public_flash('Pesan Anda berhasil dikirim. Terima kasih telah menghubungi Iro Komik.', 'success');
         } catch (PDOException $e) {
             error_log('Iro Komik contact insert failed: ' . $e->getMessage());
             iro_public_flash('Maaf, terjadi gangguan saat mengirim pesan.', 'error');
@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $flash = iro_public_flash();
 $channels = iro_social_links();
-$pageTitle = 'Hubungi Kami — Iro Komik';
+$pageTitle = 'Hubungi Kami | Iro Komik';
 $pageDescription = 'Kirim pertanyaan, saran fitur, atau laporan kendala langsung kepada tim Iro Komik.';
 $activeNav = '';
 

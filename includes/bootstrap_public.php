@@ -357,7 +357,7 @@ function iro_render_emergency_strip(): string
 
     $content = e($text);
     if ($link !== '') {
-        $content .= ' <a class="accent" href="' . e($link) . '" rel="noopener noreferrer"><strong>Selengkapnya &rarr;</strong></a>';
+        $content .= ' <a class="accent" href="' . e($link) . '" rel="noopener noreferrer"><strong>Selengkapnya</strong></a>';
     }
 
     return '<div class="container"><div class="emergency-strip" role="status">'

@@ -6,18 +6,17 @@ require_once __DIR__ . '/includes/bootstrap_public.php';
 require_once __DIR__ . '/includes/comic_card.php';
 require_once __DIR__ . '/models/ComicModel.php';
 
-$pageTitle = 'Iro Komik — Baca Komik Manga, Manhwa & Manhua Bahasa Indonesia';
-$pageDescription = 'Temukan dan baca komik manga, manhwa, dan manhua favoritmu dalam Bahasa Indonesia. Update cepat, tampilan modern, dan ringan di semua perangkat.';
+$pageTitle = 'Iro Komik | Baca Komik Manga, Manhwa & Manhua Bahasa Indonesia';
+$pageDescription = 'Katalog baca komik manga, manhwa, dan manhua Bahasa Indonesia dengan mode long strip, webtoon, dan single page.';
 $bodyClass = 'page-home';
 $activeNav = 'home';
 
-$latestTab = isset($_GET['tab']) && strtolower(trim((string) $_GET['tab'])) === 'hot' ? 'hot' : 'new';
 $latestPage = max(1, (int) ($_GET['page'] ?? 1));
 
 $heroSpotlight = ComicModel::getHeroSpotlight(10);
 $popularComics = ComicModel::getHomePopular(20);
 $newComics = ComicModel::getHomeNewComics(20);
-$latestResult = ComicModel::getLatestUpdates($latestTab, $latestPage, 25);
+$latestResult = ComicModel::getLatestUpdates('new', $latestPage, 25);
 $completeSeries = ComicModel::getCompleteSeries(8);
 $genreCatalog = ComicModel::getFilterCatalog()['genres'];
 
@@ -33,7 +32,7 @@ if ($iroCurrentUser !== null) {
 }
 
 $shareUrl = iro_current_url('index.php');
-$shareTitle = 'Iro Komik — Baca Komik Bahasa Indonesia';
+$shareTitle = 'Iro Komik | Baca Komik Bahasa Indonesia';
 $shareCount = iro_site_shares_count();
 $shareComicId = 0;
 
@@ -41,7 +40,7 @@ require __DIR__ . '/includes/head.php';
 require __DIR__ . '/includes/navbar.php';
 ?>
 <main id="mainContent">
-  <h1 class="sr-only">Iro Komik — Baca Komik Manga, Manhwa &amp; Manhua Bahasa Indonesia</h1>
+  <h1 class="sr-only">Iro Komik: Baca Komik Manga, Manhwa &amp; Manhua Bahasa Indonesia</h1>
 
   <section class="hero-spotlight" data-carousel="coverflow" aria-label="Sorotan utama">
     <div class="coverflow-wrap">
@@ -61,9 +60,9 @@ require __DIR__ . '/includes/navbar.php';
                   : (int) ($hero['chapter_count'] ?? 0) . ' bab';
             ?>
             <a class="coverflow-slide<?php echo $idx === 0 ? ' is-active' : ''; ?>" href="<?php echo e(base_url('comic.php?slug=' . rawurlencode($heroSlug))); ?>">
-              <img src="<?php echo e($heroCover); ?>" alt="Sorotan <?php echo e($heroTitle); ?>"<?php echo $idx < 3 ? ' decoding="async"' : ' loading="lazy" decoding="async"'; ?>>
+              <img src="<?php echo e($heroCover); ?>" alt="Sorotan <?php echo e($heroTitle); ?>" width="212" height="318"<?php echo $idx < 3 ? ' fetchpriority="high" decoding="async"' : ' loading="lazy" decoding="async"'; ?>>
               <div class="coverflow-info">
-                <span class="cover-tag"><?php echo e(strtoupper((string) $hero['type'])); ?></span>
+                <span class="cover-tag"><?php echo e(iro_type_label((string) $hero['type'])); ?></span>
                 <div class="coverflow-title"><?php echo e($heroTitle); ?></div>
                 <div class="coverflow-meta">
                   <?php echo e($heroCh); ?>
@@ -78,7 +77,10 @@ require __DIR__ . '/includes/navbar.php';
         </div>
         <div class="coverflow-caption" data-coverflow-counter>1 / <?php echo count($heroSpotlight); ?></div>
       <?php else: ?>
-        <div class="empty-state">Belum ada komik sorotan saat ini.</div>
+        <div class="empty-state">
+          <p class="muted" style="margin:0;">Belum ada komik sorotan yang ditayangkan.</p>
+          <div class="empty-state-actions"><a class="btn btn-primary btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Buka Daftar Komik</a></div>
+        </div>
       <?php endif; ?>
     </div>
   </section>
@@ -99,7 +101,7 @@ require __DIR__ . '/includes/navbar.php';
               <div class="section-actions">
                 <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                 <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
-                <a class="section-link" href="<?php echo e(base_url('user.php?tab=library')); ?>">Lihat semua &rarr;</a>
+                <a class="section-link" href="<?php echo e(base_url('user.php?tab=library')); ?>">Lihat semua</a>
               </div>
             </div>
             <div class="carousel-track">
@@ -118,7 +120,7 @@ require __DIR__ . '/includes/navbar.php';
               <div class="section-actions">
                 <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                 <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
-                <a class="section-link" href="<?php echo e(base_url('user.php?tab=history')); ?>">Lihat semua &rarr;</a>
+                <a class="section-link" href="<?php echo e(base_url('user.php?tab=history')); ?>">Lihat semua</a>
               </div>
             </div>
             <div class="carousel-track">
@@ -174,7 +176,10 @@ require __DIR__ . '/includes/navbar.php';
             </div>
             <div class="carousel-dots" aria-hidden="true"></div>
           <?php else: ?>
-            <div class="empty-state muted">Belum ada komik populer.</div>
+            <div class="empty-state muted">
+              Belum ada komik populer saat ini.
+              <div class="empty-state-actions"><a class="btn btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Jelajahi Daftar Komik</a></div>
+            </div>
           <?php endif; ?>
         </section>
 
@@ -194,19 +199,16 @@ require __DIR__ . '/includes/navbar.php';
             </div>
             <div class="carousel-dots" aria-hidden="true"></div>
           <?php else: ?>
-            <div class="empty-state muted">Belum ada komik baru.</div>
+            <div class="empty-state muted">
+              Belum ada komik baru yang ditambahkan.
+              <div class="empty-state-actions"><a class="btn btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Jelajahi Daftar Komik</a></div>
+            </div>
           <?php endif; ?>
         </section>
 
         <section aria-label="Pembaruan terbaru">
-          <div class="section-head" style="flex-wrap:wrap;">
+          <div class="section-head">
             <h2 class="section-title">Latest Updates</h2>
-            <div class="section-actions">
-              <div class="tab-pills" role="tablist" aria-label="Filter pembaruan">
-                <a class="tab-pill<?php echo $latestTab === 'hot' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('index.php?tab=hot')); ?>" role="tab" aria-selected="<?php echo $latestTab === 'hot' ? 'true' : 'false'; ?>">Hot</a>
-                <a class="tab-pill<?php echo $latestTab === 'new' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('index.php?tab=new')); ?>" role="tab" aria-selected="<?php echo $latestTab === 'new' ? 'true' : 'false'; ?>">New</a>
-              </div>
-            </div>
           </div>
           <?php if (count($latestResult['items']) > 0): ?>
             <div class="latest-grid">
@@ -214,9 +216,12 @@ require __DIR__ . '/includes/navbar.php';
                 <?php echo iro_render_comic_card($upd); ?>
               <?php endforeach; ?>
             </div>
-            <?php echo iro_render_pagination((int) $latestResult['page'], (int) $latestResult['total_pages'], array('tab' => $latestTab), 'index.php'); ?>
+            <?php echo iro_render_pagination((int) $latestResult['page'], (int) $latestResult['total_pages'], array(), 'index.php'); ?>
           <?php else: ?>
-            <div class="empty-state muted">Belum ada pembaruan terbaru.</div>
+            <div class="empty-state muted">
+              Belum ada pembaruan bab pada filter ini.
+              <div class="empty-state-actions"><a class="btn btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Lihat Daftar Komik</a></div>
+            </div>
           <?php endif; ?>
         </section>
 
@@ -236,7 +241,7 @@ require __DIR__ . '/includes/navbar.php';
                   $csRating = (float) ($cs['display_rating'] ?? $cs['avg_rating'] ?? 0);
                 ?>
                 <a class="compact-item" href="<?php echo e($csUrl); ?>">
-                  <img src="<?php echo e(iro_cover_src((string) $cs['cover_path'])); ?>" alt="Sampul <?php echo e((string) $cs['title']); ?>" loading="lazy" decoding="async">
+                  <img src="<?php echo e(iro_cover_src((string) $cs['cover_path'])); ?>" alt="Sampul <?php echo e((string) $cs['title']); ?>" width="48" height="68" loading="lazy" decoding="async">
                   <div class="compact-info">
                     <div class="compact-title"><?php echo e((string) $cs['title']); ?></div>
                     <div class="comic-meta">

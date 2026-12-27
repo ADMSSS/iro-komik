@@ -181,7 +181,6 @@ class ExternalTrackerService
             }
         }
 
-        // Map cover_url into cover_path when cover_path is absent in fetched payload
         $fetchedCoverUrl = isset($fetched['cover_url']) && is_string($fetched['cover_url'])
             ? self::sanitizeExternalUrl($fetched['cover_url'])
             : '';

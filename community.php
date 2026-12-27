@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pollData,
                 false
             );
-            iro_public_flash('Postingan berhasil diterbitkan!', 'success');
+            iro_public_flash('Postingan berhasil diterbitkan.', 'success');
             iro_redirect(base_url('community.php?post=' . $newPostId));
         }
 
@@ -110,7 +110,7 @@ if ($postId > 0) {
 
     $commentsRes = ReviewCommentModel::listComments('post', $postId, 'best', 1, 80, $viewerId);
     $catLabel = $categories[(string) $post['category']] ?? (string) $post['category'];
-    $pageTitle = (string) $post['title'] . ' — Komunitas Iro Komik';
+    $pageTitle = (string) $post['title'] . ' | Komunitas Iro Komik';
     $pageDescription = iro_excerpt_utf8(
         preg_replace('/\|\|[\s\S]+?\|\|/', '[Spoiler]', (string) $post['body']) ?? (string) $post['body'],
         155
@@ -173,7 +173,7 @@ if ($postId > 0) {
           <?php if (is_array($post['comic_preview'])): ?>
             <?php $cp = $post['comic_preview']; ?>
             <a class="compact-item" style="margin-top:16px;max-width:380px;" href="<?php echo e(base_url('comic.php?slug=' . rawurlencode((string) $cp['slug']))); ?>">
-              <img src="<?php echo e(iro_cover_src((string) $cp['cover_path'])); ?>" alt="Sampul <?php echo e((string) $cp['title']); ?>" loading="lazy" decoding="async">
+              <img src="<?php echo e(iro_cover_src((string) $cp['cover_path'])); ?>" alt="Sampul <?php echo e((string) $cp['title']); ?>" width="48" height="68" loading="lazy" decoding="async">
               <div class="compact-info">
                 <div class="compact-title"><?php echo e((string) $cp['title']); ?></div>
                 <div class="comic-meta"><?php echo e(iro_type_label((string) $cp['type'])); ?> &middot; &#9733; <?php echo number_format((float) $cp['avg_rating'], 1); ?></div>
@@ -287,7 +287,7 @@ if ($iroCurrentUser !== null) {
     $comicOptions = db()->query('SELECT id, title FROM comics ORDER BY title ASC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC);
 }
 
-$pageTitle = 'Komunitas — Iro Komik';
+$pageTitle = 'Komunitas | Iro Komik';
 $pageDescription = 'Diskusi teori, rekomendasi, pertanyaan, polling, dan pengumuman resmi komunitas pembaca Iro Komik.';
 require __DIR__ . '/includes/head.php';
 require __DIR__ . '/includes/navbar.php';
@@ -363,7 +363,7 @@ require __DIR__ . '/includes/navbar.php';
               <div class="form-field">
                 <label class="form-label" for="postComic">Tautkan Komik (Opsional)</label>
                 <select class="select" id="postComic" name="comic_id">
-                  <option value="">— Tanpa tautan komik —</option>
+                  <option value="">- Tanpa tautan komik -</option>
                   <?php foreach ($comicOptions as $co): ?>
                     <option value="<?php echo (int) $co['id']; ?>"><?php echo e((string) $co['title']); ?></option>
                   <?php endforeach; ?>
@@ -397,7 +397,10 @@ require __DIR__ . '/includes/navbar.php';
       <?php endif; ?>
 
       <?php if (count($postsRes['items']) === 0): ?>
-        <div class="empty-state muted">Belum ada postingan pada kategori ini.</div>
+        <div class="empty-state muted">
+          Belum ada postingan pada kategori atau kata kunci ini.
+          <div class="empty-state-actions"><a class="btn btn-sm" href="<?php echo e(base_url('community.php')); ?>">Lihat Semua Diskusi</a></div>
+        </div>
       <?php else: ?>
         <?php foreach ($postsRes['items'] as $p): ?>
           <?php $pUrl = base_url('community.php?post=' . (int) $p['id']); ?>

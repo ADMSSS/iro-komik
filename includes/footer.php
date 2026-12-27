@@ -9,7 +9,7 @@ $extraScripts = isset($pageScripts) && is_array($pageScripts) ? $pageScripts : a
   <div class="container">
     <div class="footer-grid">
       <div>
-        <a class="brand" href="<?php echo e(base_url('index.php')); ?>" style="margin-bottom:10px;" aria-label="Iro Komik — Beranda">
+        <a class="brand" href="<?php echo e(base_url('index.php')); ?>" style="margin-bottom:10px;" aria-label="Iro Komik, Beranda">
           <img class="brand-logo brand-logo-dark" src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" width="116" height="28" decoding="async">
           <img class="brand-logo brand-logo-light" src="<?php echo e(asset_url('assets/img/logo-light.png')); ?>" alt="Iro Komik" width="116" height="28" decoding="async">
         </a>

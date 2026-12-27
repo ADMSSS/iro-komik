@@ -125,7 +125,12 @@
 
   function closeDropdowns(except) {
     document.querySelectorAll('.dropdown-panel.is-open').forEach(function (panel) {
-      if (panel !== except) panel.classList.remove('is-open');
+      if (panel !== except) {
+        panel.classList.remove('is-open');
+        document.querySelectorAll('[data-dropdown-toggle="' + panel.id + '"]').forEach(function (btn) {
+          btn.setAttribute('aria-expanded', 'false');
+        });
+      }
     });
   }
 
@@ -161,7 +166,7 @@
         return;
       }
       list.innerHTML = items.map(function (it) {
-        var thumb = it.thumbnail_path ? '<img class="notif-thumb" src="' + esc(url(it.thumbnail_path)) + '" alt="" loading="lazy">' : '<div class="notif-thumb"></div>';
+        var thumb = it.thumbnail_path ? '<img class="notif-thumb" src="' + esc(url(it.thumbnail_path)) + '" alt="" width="40" height="56" loading="lazy">' : '<div class="notif-thumb"></div>';
         return '<a class="notif-item' + (it.is_read ? '' : ' is-unread') + '" href="' + esc(url(it.link_url) || '#') + '"' +
           ' data-notif-id="' + esc(it.id) + '" data-notif-ann="' + (it.is_announcement ? '1' : '0') + '">' +
           thumb + '<div class="search-result-meta"><div class="search-result-title">' + esc(it.title) + '</div>' +
@@ -188,6 +193,7 @@
         var willOpen = !target.classList.contains('is-open');
         closeDropdowns(target);
         target.classList.toggle('is-open', willOpen);
+        toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         if (willOpen && target.id === 'notifPopup') {
           activeNotifTab = 'comic';
           document.querySelectorAll('[data-notif-tab]').forEach(function (b) {
@@ -290,14 +296,14 @@
           var items = res.data.items || [];
           var html = items.map(function (it) {
             return '<a class="search-result" href="' + esc(url(it.url)) + '">' +
-              '<img src="' + esc(url(it.cover_path)) + '" alt="" loading="lazy">' +
+              '<img src="' + esc(url(it.cover_path)) + '" alt="" width="40" height="60" loading="lazy">' +
               '<div class="search-result-meta"><div class="search-result-title">' + esc(it.title) + '</div>' +
               '<div class="search-result-sub">' + esc(it.type.toUpperCase()) +
               (it.latest_chapter_number ? ' · Ch. ' + esc(it.latest_chapter_number) : '') +
               ' · ★ ' + esc(it.display_rating) + '</div></div></a>';
           }).join('');
           if (!html) html = '<div class="muted" style="padding:10px;text-align:center;">Komik tidak ditemukan.</div>';
-          html += '<a class="notif-foot" href="' + esc(url('browse.php?q=' + encodeURIComponent(q) + '&sort=best_match')) + '">Lihat semua hasil untuk &ldquo;' + esc(q) + '&rdquo; &rsaquo;</a>';
+          html += '<a class="notif-foot" href="' + esc(url('browse.php?q=' + encodeURIComponent(q) + '&sort=best_match')) + '">Lihat semua hasil untuk &ldquo;' + esc(q) + '&rdquo;</a>';
           panel.innerHTML = html;
           panel.classList.add('is-open');
         });
@@ -321,7 +327,7 @@
           }
         }).then(function (r) {
           if (!r.ok) { err.textContent = r.error || 'Gagal masuk.'; return; }
-          toast('Berhasil masuk!');
+          toast('Berhasil masuk.');
           location.reload();
         });
       });
@@ -343,7 +349,7 @@
         if (regForm.password_confirm) regBody.password_confirm = regForm.password_confirm.value;
         apiFetch('api/auth.php', { method: 'POST', silentAuth: true, body: regBody }).then(function (r) {
           if (!r.ok) { err.textContent = r.error || 'Gagal mendaftar.'; return; }
-          toast('Akun berhasil dibuat!');
+          toast('Akun berhasil dibuat.');
           location.reload();
         });
       });
@@ -372,7 +378,7 @@
           if (!r.ok) { err.textContent = r.error || 'Laporan gagal dikirim.'; return; }
           closeModal('reportModal');
           reportForm.reset();
-          toast('Laporan terkirim. Terima kasih!');
+          toast('Laporan terkirim. Terima kasih.');
         });
       });
     }
@@ -392,13 +398,13 @@
 
       if (net === 'copy') {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl).then(function () { toast('Tautan disalin!'); });
+          navigator.clipboard.writeText(shareUrl).then(function () { toast('Tautan disalin.'); });
         } else {
           var tmp = document.createElement('input');
           tmp.value = shareUrl;
           document.body.appendChild(tmp);
           tmp.select();
-          try { document.execCommand('copy'); toast('Tautan disalin!'); } catch (e) {}
+          try { document.execCommand('copy'); toast('Tautan disalin.'); } catch (e) {}
           document.body.removeChild(tmp);
         }
       } else {

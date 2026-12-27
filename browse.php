@@ -14,7 +14,7 @@ if (isset($_GET['random']) && $_GET['random'] === '1') {
     iro_redirect(base_url('browse.php'));
 }
 
-$pageTitle = 'Jelajah Semua Komik — Iro Komik';
+$pageTitle = 'Jelajah Semua Komik | Iro Komik';
 $pageDescription = 'Cari dan saring seluruh katalog komik berdasarkan genre, tipe, status, demografi, rating konten, tahun rilis, dan jumlah bab.';
 $activeNav = 'browse';
 
@@ -308,7 +308,7 @@ require __DIR__ . '/includes/navbar.php';
           ?>
           <article class="list-card">
             <a href="<?php echo e($cUrl); ?>">
-              <img src="<?php echo e(iro_cover_src((string) $comic['cover_path'])); ?>" alt="Sampul <?php echo e((string) $comic['title']); ?>" loading="lazy" decoding="async">
+              <img src="<?php echo e(iro_cover_src((string) $comic['cover_path'])); ?>" alt="Sampul <?php echo e((string) $comic['title']); ?>" width="92" height="138" loading="lazy" decoding="async">
             </a>
             <div class="list-card-body">
               <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;">

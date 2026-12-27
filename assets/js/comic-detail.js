@@ -251,7 +251,6 @@
       }
     });
 
-    // Collection checkbox toggle & search filter & inline create
     root.addEventListener('change', function (ev) {
       var cb = ev.target.closest('[data-col-toggle]');
       if (!cb) return;
@@ -281,7 +280,6 @@
       });
     }
 
-    // My Note debounced auto-save
     var noteEl = document.getElementById('myNoteInput');
     if (noteEl) {
       var noteTimer = null;
@@ -327,7 +325,7 @@
           }
         }).then(function (r) {
           if (!r.ok) { app().toast(r.error || 'Gagal menyimpan ulasan.', true); return; }
-          app().toast('Ulasan disimpan!');
+          app().toast('Ulasan disimpan.');
           revState.page = 1;
           loadReviews(revState.filter, revState.sort, revState.page);
         });

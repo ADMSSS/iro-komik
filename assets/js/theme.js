@@ -24,6 +24,8 @@
     var root = document.documentElement;
     root.setAttribute('data-mode', m);
     root.setAttribute('data-theme', p);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', m === 'light' ? '#f8fafc' : '#13171b');
     safeSet(MODE_KEY, m);
     safeSet(PRESET_KEY, p);
     syncControls(m, p);

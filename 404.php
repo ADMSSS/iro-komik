@@ -10,7 +10,7 @@ if (!headers_sent()) {
     http_response_code(404);
 }
 
-$pageTitle = 'Halaman Tidak Ditemukan (404) — Iro Komik';
+$pageTitle = 'Halaman Tidak Ditemukan (404) | Iro Komik';
 $pageDescription = 'Halaman yang kamu cari tidak tersedia atau telah dipindahkan.';
 $bodyClass = '';
 $activeNav = '';

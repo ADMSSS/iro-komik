@@ -29,7 +29,7 @@ if ($publicUsername !== '') {
     $joinDate = strtotime((string) $profile['created_at']);
     $joinLabel = $joinDate !== false ? date('d M Y', $joinDate) : '-';
 
-    $pageTitle = (string) $profile['display_name'] . ' (@' . (string) $profile['username'] . ') — Iro Komik';
+    $pageTitle = (string) $profile['display_name'] . ' (@' . (string) $profile['username'] . ') | Iro Komik';
     $pageDescription = 'Profil pembaca publik ' . (string) $profile['display_name'] . ' di Iro Komik.';
     $pageScripts = array('assets/js/comic-detail.js');
 
@@ -39,14 +39,14 @@ if ($publicUsername !== '') {
     <main class="container browse-shell" id="mainContent">
       <div class="profile-banner">
         <?php if ($bannerUrl !== ''): ?>
-          <img src="<?php echo e($bannerUrl); ?>" alt="Banner profil <?php echo e((string) $profile['display_name']); ?>" decoding="async">
+          <img src="<?php echo e($bannerUrl); ?>" alt="Banner profil <?php echo e((string) $profile['display_name']); ?>" width="1200" height="168" decoding="async">
         <?php endif; ?>
       </div>
 
       <div class="profile-head">
         <div class="profile-avatar" style="display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;color:var(--accent);">
           <?php if ($avatarUrl !== ''): ?>
-            <img src="<?php echo e($avatarUrl); ?>" alt="Avatar <?php echo e((string) $profile['display_name']); ?>">
+            <img src="<?php echo e($avatarUrl); ?>" alt="Avatar <?php echo e((string) $profile['display_name']); ?>" width="92" height="92" decoding="async">
           <?php else: ?>
             <span><?php echo e(iro_initial_letter((string) $profile['display_name'])); ?></span>
           <?php endif; ?>
@@ -169,7 +169,7 @@ if ($publicUsername !== '') {
 
 // Mode 2: Guest without ?u=
 if ($iroCurrentUser === null) {
-    $pageTitle = 'Masuk ke Akun — Iro Komik';
+    $pageTitle = 'Masuk ke Akun | Iro Komik';
     $pageDescription = 'Masuk untuk mengakses pustaka komik, riwayat baca, antrean, koleksi, dan notifikasi.';
     require __DIR__ . '/includes/head.php';
     require __DIR__ . '/includes/navbar.php';
@@ -361,7 +361,7 @@ $rankInfo = GamificationModel::getRankInfo((int) $meRow['iro_xp']);
 $myTitles = GamificationModel::syncTitles($uid);
 $myMissions = $tab === 'profile' ? GamificationModel::getUserMissionProgress($uid) : array();
 $folderLabels = iro_folder_labels();
-$pageTitle = 'Akun & Pustaka Saya — Iro Komik';
+$pageTitle = 'Akun & Pustaka Saya | Iro Komik';
 $pageDescription = 'Kelola profil pembaca, judul yang diikuti, riwayat baca, antrean baca, koleksi, dan notifikasi.';
 
 require __DIR__ . '/includes/head.php';
@@ -370,7 +370,7 @@ require __DIR__ . '/includes/navbar.php';
 <main class="container browse-shell" id="mainContent">
   <div class="section-head" style="flex-wrap:wrap;margin-top:6px;margin-bottom:16px;">
     <h1 style="margin:0;font-size:1.5rem;">Ruang Pembaca</h1>
-    <a class="btn btn-sm" href="<?php echo e(base_url('user.php?u=' . rawurlencode((string) $meRow['username']))); ?>">Lihat Profil Publik &rarr;</a>
+    <a class="btn btn-sm" href="<?php echo e(base_url('user.php?u=' . rawurlencode((string) $meRow['username']))); ?>">Lihat Profil Publik</a>
   </div>
 
   <?php if ($flash !== null): ?>
@@ -489,12 +489,15 @@ require __DIR__ . '/includes/navbar.php';
       <?php endforeach; ?>
     </div>
     <?php if (count($libRes['items']) === 0): ?>
-      <div class="empty-state muted">Belum ada komik pada folder ini.</div>
+      <div class="empty-state muted">
+        Belum ada komik pada folder ini.
+        <div class="empty-state-actions"><a class="btn btn-primary btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Cari Komik</a></div>
+      </div>
     <?php else: ?>
       <div class="compact-list">
         <?php foreach ($libRes['items'] as $li): ?>
           <div class="compact-item" style="flex-wrap:wrap;">
-            <img src="<?php echo e(iro_cover_src((string) $li['cover_path'])); ?>" alt="Sampul <?php echo e((string) $li['comic_title']); ?>" loading="lazy" decoding="async">
+            <img src="<?php echo e(iro_cover_src((string) $li['cover_path'])); ?>" alt="Sampul <?php echo e((string) $li['comic_title']); ?>" width="48" height="68" loading="lazy" decoding="async">
             <div class="compact-info">
               <div class="compact-title"><a href="<?php echo e(base_url('comic.php?slug=' . rawurlencode((string) $li['comic_slug']))); ?>"><?php echo e((string) $li['comic_title']); ?></a></div>
               <div class="comic-meta">Dibaca <?php echo (int) $li['read_chapters']; ?>/<?php echo (int) $li['total_chapters']; ?> bab</div>
@@ -523,7 +526,10 @@ require __DIR__ . '/includes/navbar.php';
       $histRes = UserLibraryModel::getReadHistory($uid, $hPage, 20);
     ?>
     <?php if (count($histRes['items']) === 0): ?>
-      <div class="empty-state muted">Riwayat baca masih kosong.</div>
+      <div class="empty-state muted">
+        Riwayat baca masih kosong. Mulai baca satu bab agar progresmu tercatat otomatis.
+        <div class="empty-state-actions"><a class="btn btn-primary btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Buka Daftar Komik</a></div>
+      </div>
     <?php else: ?>
       <div class="latest-grid">
         <?php foreach ($histRes['items'] as $hi): ?>
@@ -558,14 +564,17 @@ require __DIR__ . '/includes/navbar.php';
       <?php endif; ?>
     </div>
     <?php if (count($queueItems) === 0): ?>
-      <div class="empty-state muted">Antrean baca kosong. Klik kanan atau tekan lama kartu komik untuk menambahkan chapter!</div>
+      <div class="empty-state muted">
+        Antrean baca kosong. Klik kanan atau tekan lama kartu komik untuk menambahkan chapter.
+        <div class="empty-state-actions"><a class="btn btn-primary btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Pilih Komik</a></div>
+      </div>
     <?php else: ?>
       <div class="compact-list">
         <?php foreach ($queueItems as $qi): ?>
           <div class="compact-item">
-            <img src="<?php echo e(iro_cover_src((string) $qi['cover_path'])); ?>" alt="Sampul <?php echo e((string) $qi['comic_title']); ?>" loading="lazy" decoding="async">
+            <img src="<?php echo e(iro_cover_src((string) $qi['cover_path'])); ?>" alt="Sampul <?php echo e((string) $qi['comic_title']); ?>" width="48" height="68" loading="lazy" decoding="async">
             <div class="compact-info">
-              <div class="compact-title"><a href="<?php echo e(base_url('read.php?chapter_id=' . (int) $qi['chapter_id'] . '&queue=1')); ?>"><?php echo e((string) $qi['comic_title']); ?> — Ch. <?php echo e(format_chapter_number((float) $qi['chapter_number'])); ?></a></div>
+              <div class="compact-title"><a href="<?php echo e(base_url('read.php?chapter_id=' . (int) $qi['chapter_id'] . '&queue=1')); ?>"><?php echo e((string) $qi['comic_title']); ?> - Ch. <?php echo e(format_chapter_number((float) $qi['chapter_number'])); ?></a></div>
               <div class="comic-meta"><?php echo e((string) $qi['chapter_title']); ?></div>
             </div>
             <form action="<?php echo e(base_url('user.php?tab=queue')); ?>" method="post">
@@ -592,7 +601,10 @@ require __DIR__ . '/includes/navbar.php';
       <a class="btn btn-primary btn-sm" href="<?php echo e(base_url('collections.php')); ?>">Kelola / Buat Koleksi</a>
     </div>
     <?php if (count($cols) === 0): ?>
-      <div class="empty-state muted">Belum ada koleksi pada daftar ini.</div>
+      <div class="empty-state muted">
+        Belum ada koleksi pada daftar ini.
+        <div class="empty-state-actions"><a class="btn btn-primary btn-sm" href="<?php echo e(base_url('collections.php')); ?>">Jelajahi atau Buat Koleksi</a></div>
+      </div>
     <?php else: ?>
       <div class="collection-grid">
         <?php foreach ($cols as $c): ?>
@@ -630,7 +642,7 @@ require __DIR__ . '/includes/navbar.php';
           <a class="notif-item<?php echo empty($nf['is_read']) ? ' is-unread' : ''; ?>" href="<?php echo e($nfLink !== '' ? $nfLink : '#'); ?>">
             <?php $nt = iro_asset_url((string) ($nf['thumbnail_path'] ?? '')); ?>
             <?php if ($nt !== ''): ?>
-              <img class="notif-thumb" src="<?php echo e($nt); ?>" alt="" loading="lazy">
+              <img class="notif-thumb" src="<?php echo e($nt); ?>" alt="" width="40" height="56" loading="lazy">
             <?php else: ?>
               <div class="notif-thumb" aria-hidden="true"></div>
             <?php endif; ?>

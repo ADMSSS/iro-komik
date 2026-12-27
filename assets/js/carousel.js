@@ -11,6 +11,7 @@
     var hoverTimer = null;
     var isEdgeHovering = false;
     var edgeHoverDir = 0;
+    var prefersReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var programmaticUntil = 0;
     var AUTO_DELAY_MS = 4000;
     var EDGE_DELAY_MS = 900;
@@ -29,7 +30,7 @@
       var activeSlide = slides[current];
       var left = activeSlide.offsetLeft - (track.clientWidth / 2) + (activeSlide.offsetWidth / 2);
       programmaticUntil = Date.now() + 750;
-      track.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      track.scrollTo({ left: Math.max(0, left), behavior: prefersReduced ? 'auto' : 'smooth' });
       syncCounter();
     }
 
@@ -49,9 +50,9 @@
 
     function startAutoPlay() {
       stopAutoPlay();
-      if (slides.length <= 1 || isEdgeHovering || document.hidden) return;
+      if (slides.length <= 1 || isEdgeHovering || prefersReduced || document.hidden) return;
       autoTimer = setInterval(function () {
-        if (isEdgeHovering || document.hidden) return;
+        if (isEdgeHovering || prefersReduced || document.hidden) return;
         step(1);
       }, AUTO_DELAY_MS);
     }
@@ -201,7 +202,6 @@
       });
     });
 
-    // Desktop horizontal mouse wheel
     track.addEventListener('wheel', function (ev) {
       if (window.innerWidth <= 768) return;
       if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;

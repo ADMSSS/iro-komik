@@ -333,7 +333,6 @@
     applyAllSettings();
     saveProgress(1, pageWraps.length <= 1);
 
-    // Dock & panel events
     if (chaptersBtn) {
       chaptersBtn.addEventListener('click', function () {
         if (chapterModal && chapterModal.classList.contains('is-open')) closeChapterModal();
@@ -402,7 +401,6 @@
         return;
       }
 
-      // Close settings popover on outside click
       if (settingsPanel && !settingsPanel.hidden) {
         if (!ev.target.closest('#readerSettingsPanel') && !ev.target.closest('#readerSettingsBtn')) {
           closeSettingsPanel();

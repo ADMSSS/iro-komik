@@ -62,7 +62,7 @@ admin_render_header('Dashboard Operasional', 'dashboard', $admin);
       </div>
     <?php endif; ?>
     <div style="margin-top:12px;">
-      <a class="btn btn-sm" href="<?php echo e(base_url('admin/moderation.php?tab=reports')); ?>">Buka Moderasi &rsaquo;</a>
+      <a class="btn btn-sm" href="<?php echo e(base_url('admin/moderation.php?tab=reports')); ?>">Buka Moderasi</a>
     </div>
   </section>
 
@@ -89,7 +89,7 @@ admin_render_header('Dashboard Operasional', 'dashboard', $admin);
       </div>
     <?php endif; ?>
     <div style="margin-top:12px;">
-      <a class="btn btn-sm" href="<?php echo e(base_url('admin/moderation.php?tab=contacts')); ?>">Kelola Pesan &rsaquo;</a>
+      <a class="btn btn-sm" href="<?php echo e(base_url('admin/moderation.php?tab=contacts')); ?>">Kelola Pesan</a>
     </div>
   </section>
 </div>

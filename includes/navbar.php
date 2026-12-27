@@ -6,9 +6,10 @@ $navSearchValue = isset($navSearchValue) ? (string) $navSearchValue : '';
 $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
 ?>
 <header class="navbar">
+  <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
   <div class="nav-inner">
     <div class="nav-left">
-      <button type="button" class="icon-btn" data-dropdown-toggle="menuDropdown" aria-label="Buka menu navigasi" aria-haspopup="true">
+      <button type="button" class="icon-btn" data-dropdown-toggle="menuDropdown" aria-label="Buka menu navigasi" aria-haspopup="true" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <line x1="4" y1="7" x2="20" y2="7"></line>
           <line x1="4" y1="12" x2="20" y2="12"></line>
@@ -17,9 +18,9 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
       </button>
       <div class="dropdown-panel dropdown-left" id="menuDropdown" role="menu" aria-label="Menu utama">
         <a class="dropdown-item" href="<?php echo e(base_url('collections.php')); ?>" role="menuitem">Koleksi</a>
-        <a class="dropdown-item" href="<?php echo e(base_url('browse.php')); ?>" role="menuitem">Daftar Komik &rsaquo;</a>
+        <a class="dropdown-item" href="<?php echo e(base_url('browse.php')); ?>" role="menuitem">Daftar Komik</a>
         <button type="button" class="dropdown-item" data-modal-open="themeModal" role="menuitem">
-          <span>Theme (<span data-theme-label>Dark</span>)</span>
+          <span>Tema (<span data-theme-label>Dark</span>)</span>
           <span class="muted" aria-hidden="true">&#9680;</span>
         </button>
         <div class="dropdown-divider" role="separator"></div>
@@ -38,7 +39,7 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
         <?php endforeach; ?>
       </div>
 
-      <a class="brand" href="<?php echo e(base_url('index.php')); ?>" aria-label="Iro Komik — Beranda">
+      <a class="brand" href="<?php echo e(base_url('index.php')); ?>" aria-label="Iro Komik, Beranda">
         <img class="brand-logo brand-logo-dark" src="<?php echo e(asset_url('assets/img/logo-dark.png')); ?>" alt="Iro Komik" width="124" height="30" decoding="async">
         <img class="brand-logo brand-logo-light" src="<?php echo e(asset_url('assets/img/logo-light.png')); ?>" alt="Iro Komik" width="124" height="30" decoding="async">
       </a>
@@ -51,14 +52,14 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
           <circle cx="11" cy="11" r="7"></circle>
           <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
         </svg>
-        <input type="search" id="navSearchInput" name="q" class="nav-search-input" placeholder="Search... (Ctrl+K)" autocomplete="off" value="<?php echo e($navSearchValue); ?>">
+        <input type="search" id="navSearchInput" name="q" class="nav-search-input" placeholder="Cari komik" autocomplete="off" value="<?php echo e($navSearchValue); ?>">
         <div class="dropdown-panel search-dropdown" id="searchDropdown" aria-live="polite"></div>
       </form>
 
       <?php if ($iroCurrentUser === null): ?>
-        <button type="button" class="btn btn-primary btn-sm" data-modal-open="authModal" data-auth-mode="login">Log in</button>
+        <button type="button" class="btn btn-primary btn-sm" data-modal-open="authModal" data-auth-mode="login">Login</button>
       <?php else: ?>
-        <button type="button" class="icon-btn" data-dropdown-toggle="notifPopup" aria-label="Notifikasi" aria-haspopup="true">
+        <button type="button" class="icon-btn" data-dropdown-toggle="notifPopup" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
@@ -77,13 +78,13 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
           <div class="notif-list" id="notifPopupList">
             <div class="muted" style="padding:14px;text-align:center;">Klik ikon lonceng untuk memuat notifikasi.</div>
           </div>
-          <a class="notif-foot" href="<?php echo e(base_url('user.php?tab=notifications')); ?>">Lihat semua notifikasi &rsaquo;</a>
+          <a class="notif-foot" href="<?php echo e(base_url('user.php?tab=notifications')); ?>">Lihat semua notifikasi</a>
         </div>
 
-        <button type="button" class="nav-avatar" data-dropdown-toggle="avatarDropdown" aria-label="Menu akun <?php echo e((string) $iroCurrentUser['display_name']); ?>" aria-haspopup="true">
+        <button type="button" class="nav-avatar" data-dropdown-toggle="avatarDropdown" aria-label="Menu akun <?php echo e((string) $iroCurrentUser['display_name']); ?>" aria-haspopup="true" aria-expanded="false">
           <?php $navAvatarUrl = iro_asset_url((string) ($iroCurrentUser['avatar_path'] ?? '')); ?>
           <?php if ($navAvatarUrl !== ''): ?>
-            <img src="<?php echo e($navAvatarUrl); ?>" alt="Avatar <?php echo e((string) $iroCurrentUser['display_name']); ?>">
+            <img src="<?php echo e($navAvatarUrl); ?>" alt="Avatar <?php echo e((string) $iroCurrentUser['display_name']); ?>" width="36" height="36" decoding="async">
           <?php else: ?>
             <span aria-hidden="true"><?php echo e(iro_initial_letter((string) $iroCurrentUser['display_name'])); ?></span>
           <?php endif; ?>
@@ -92,7 +93,7 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
           <div class="dropdown-header" role="none">
             <span class="nav-avatar" aria-hidden="true">
               <?php if ($navAvatarUrl !== ''): ?>
-                <img src="<?php echo e($navAvatarUrl); ?>" alt="">
+                <img src="<?php echo e($navAvatarUrl); ?>" alt="" width="36" height="36" decoding="async">
               <?php else: ?>
                 <span><?php echo e(iro_initial_letter((string) $iroCurrentUser['display_name'])); ?></span>
               <?php endif; ?>

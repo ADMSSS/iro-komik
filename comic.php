@@ -87,7 +87,7 @@ $trackerLabels = array(
     'other' => 'EXT',
 );
 
-$pageTitle = (string) $comic['title'] . ' — Iro Komik';
+$pageTitle = (string) $comic['title'] . ' | Iro Komik';
 $pageDescription = trim((string) ($comic['synopsis'] ?? '')) !== ''
     ? iro_excerpt_utf8((string) $comic['synopsis'], 155)
     : 'Baca ' . (string) $comic['title'] . ' Bahasa Indonesia di Iro Komik.';
@@ -113,7 +113,7 @@ require __DIR__ . '/includes/navbar.php';
     <section class="detail-hero" id="detailInfo" aria-label="Informasi komik">
       <div class="detail-cover-col">
         <div class="detail-cover">
-          <img src="<?php echo e(iro_cover_src((string) $comic['cover_path'])); ?>" alt="Sampul <?php echo e((string) $comic['title']); ?>" decoding="async">
+          <img src="<?php echo e(iro_cover_src((string) $comic['cover_path'])); ?>" alt="Sampul <?php echo e((string) $comic['title']); ?>" width="240" height="360" fetchpriority="high" decoding="async">
         </div>
 
         <div class="detail-actions">

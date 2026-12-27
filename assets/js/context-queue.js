@@ -101,7 +101,7 @@
         return '<label class="chapter-item' + (ch.is_read ? ' is-read' : '') + '" style="cursor:pointer;">' +
           '<span style="display:flex;align-items:center;gap:10px;min-width:0;">' +
           '<input type="checkbox" value="' + app().esc(ch.id) + '" data-unread="' + (ch.is_read ? '0' : '1') + '"' + (ch.in_queue ? ' disabled checked' : '') + '>' +
-          '<span><strong>Ch. ' + app().esc(ch.chapter_label) + '</strong>' + (ch.title ? ' — ' + app().esc(ch.title) : '') + '</span></span>' +
+          '<span><strong>Ch. ' + app().esc(ch.chapter_label) + '</strong>' + (ch.title ? ' - ' + app().esc(ch.title) : '') + '</span></span>' +
           '<span class="muted" style="font-size:0.75rem;">' + app().esc(meta) + '</span></label>';
       }).join('');
       updatePickerCount();
