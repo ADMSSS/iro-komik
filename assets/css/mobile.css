@@ -13,7 +13,7 @@
 }
 
 @media (max-width: 768px) {
-  body { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .site-footer { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   body.page-reader .bottom-nav { display: none !important; }
   .container { padding-left: 16px; padding-right: 16px; }
   .nav-inner { padding: 0 16px; }
