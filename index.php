@@ -164,7 +164,6 @@ require __DIR__ . '/includes/navbar.php';
             <div class="section-actions">
               <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
               <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
-              <a class="section-link" href="<?php echo e(base_url('browse.php?sort=most_viewed_30d')); ?>">Selengkapnya &rarr;</a>
             </div>
           </div>
           <?php if (count($popularComics) > 0): ?>
@@ -185,7 +184,6 @@ require __DIR__ . '/includes/navbar.php';
             <div class="section-actions">
               <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
               <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
-              <a class="section-link" href="<?php echo e(base_url('browse.php?sort=recently_added')); ?>">Selengkapnya &rarr;</a>
             </div>
           </div>
           <?php if (count($newComics) > 0): ?>
@@ -208,7 +206,6 @@ require __DIR__ . '/includes/navbar.php';
                 <a class="tab-pill<?php echo $latestTab === 'hot' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('index.php?tab=hot')); ?>" role="tab" aria-selected="<?php echo $latestTab === 'hot' ? 'true' : 'false'; ?>">Hot</a>
                 <a class="tab-pill<?php echo $latestTab === 'new' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('index.php?tab=new')); ?>" role="tab" aria-selected="<?php echo $latestTab === 'new' ? 'true' : 'false'; ?>">New</a>
               </div>
-              <a class="section-link" href="<?php echo e(base_url('browse.php?sort=latest_update')); ?>">Lihat selengkapnya &rarr;</a>
             </div>
           </div>
           <?php if (count($latestResult['items']) > 0): ?>
@@ -230,7 +227,6 @@ require __DIR__ . '/includes/navbar.php';
         <section class="panel" aria-label="Seri tamat">
           <div class="section-head">
             <h2 class="section-title">Complete Series</h2>
-            <a class="section-link" href="<?php echo e(base_url('browse.php?statuses%5B%5D=finished')); ?>">Lihat selengkapnya &rsaquo;</a>
           </div>
           <?php if (count($completeSeries) > 0): ?>
             <div class="compact-list">

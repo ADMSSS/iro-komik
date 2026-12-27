@@ -16,8 +16,8 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
         </svg>
       </button>
       <div class="dropdown-panel dropdown-left" id="menuDropdown" role="menu" aria-label="Menu utama">
-        <a class="dropdown-item" href="<?php echo e(base_url('collections.php')); ?>" role="menuitem">Collections</a>
-        <a class="dropdown-item" href="<?php echo e(base_url('browse.php')); ?>" role="menuitem">Browse all titles &rsaquo;</a>
+        <a class="dropdown-item" href="<?php echo e(base_url('collections.php')); ?>" role="menuitem">Koleksi</a>
+        <a class="dropdown-item" href="<?php echo e(base_url('browse.php')); ?>" role="menuitem">Daftar Komik &rsaquo;</a>
         <button type="button" class="dropdown-item" data-modal-open="themeModal" role="menuitem">
           <span>Theme (<span data-theme-label>Dark</span>)</span>
           <span class="muted" aria-hidden="true">&#9680;</span>

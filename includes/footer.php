@@ -21,7 +21,7 @@ $extraScripts = isset($pageScripts) && is_array($pageScripts) ? $pageScripts : a
         <h3 style="margin:0 0 10px;font-size:0.9rem;">Jelajah</h3>
         <div class="footer-links">
           <a href="<?php echo e(base_url('index.php')); ?>">Beranda</a>
-          <a href="<?php echo e(base_url('browse.php')); ?>">Jelajah Semua</a>
+          <a href="<?php echo e(base_url('browse.php')); ?>">Daftar Komik</a>
           <a href="<?php echo e(base_url('collections.php')); ?>">Koleksi</a>
           <a href="<?php echo e(base_url('community.php')); ?>">Komunitas</a>
         </div>
