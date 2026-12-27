@@ -439,7 +439,10 @@ html[data-mode="light"] .page-home .navbar:not(.is-scrolled) .nav-search-input {
   border-radius: var(--radius-sm);
   transition: color 0.15s var(--ease), background-color 0.15s var(--ease), transform 0.15s var(--ease);
 }
-.star-btn.is-active, .star-btn:hover { color: var(--gold); }
+.star-btn.is-active,
+.star-rating:not(.is-previewing) .star-btn:hover { color: var(--gold); }
+.star-rating.is-previewing .star-btn { color: var(--border); }
+.star-rating.is-previewing .star-btn.is-preview { color: var(--gold); }
 .star-btn:hover { background: var(--bg-elevated); }
 .star-btn:active { transform: scale(0.95); }
 .my-note-box { margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border); }

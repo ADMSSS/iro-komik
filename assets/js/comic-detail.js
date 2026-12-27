@@ -35,6 +35,31 @@
     var chState = { q: '', order: 'desc', page: 1 };
     var revState = { filter: 'all', sort: 'helpful', page: 1 };
 
+    var starGroup = root.querySelector('.star-rating');
+    function clearStarPreview() {
+      if (!starGroup) return;
+      starGroup.classList.remove('is-previewing');
+      starGroup.querySelectorAll('[data-rate-score]').forEach(function (b) { b.classList.remove('is-preview'); });
+    }
+    if (starGroup) {
+      var starBtns = Array.prototype.slice.call(starGroup.querySelectorAll('[data-rate-score]'));
+      function previewStars(score) {
+        starGroup.classList.add('is-previewing');
+        starBtns.forEach(function (b) {
+          b.classList.toggle('is-preview', Number(b.getAttribute('data-rate-score')) <= score);
+        });
+      }
+      starBtns.forEach(function (b) {
+        var sc = Number(b.getAttribute('data-rate-score'));
+        b.addEventListener('mouseenter', function () { previewStars(sc); });
+        b.addEventListener('focus', function () { previewStars(sc); });
+      });
+      starGroup.addEventListener('mouseleave', clearStarPreview);
+      starGroup.addEventListener('focusout', function (ev) {
+        if (!ev.relatedTarget || !starGroup.contains(ev.relatedTarget)) clearStarPreview();
+      });
+    }
+
     function switchTab(tab) {
       document.querySelectorAll('[data-detail-tab]').forEach(function (b) {
         var active = b.getAttribute('data-detail-tab') === tab;
@@ -192,6 +217,7 @@
           root.querySelectorAll('[data-rate-score]').forEach(function (s) {
             s.classList.toggle('is-active', Number(s.getAttribute('data-rate-score')) <= score);
           });
+          clearStarPreview();
           var avgEl = root.querySelector('[data-avg-rating]');
           if (avgEl) avgEl.textContent = Number(r.data.avg_rating).toFixed(1);
           app().toast('Rating disimpan: ' + score + '/5');
