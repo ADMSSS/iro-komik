@@ -14,10 +14,6 @@ if (isset($_GET['random']) && $_GET['random'] === '1') {
     iro_redirect(base_url('browse.php'));
 }
 
-$pageTitle = 'Jelajah Semua Komik | Iro Komik';
-$pageDescription = 'Cari dan saring seluruh katalog komik berdasarkan genre, tipe, status, demografi, rating konten, tahun rilis, dan jumlah bab.';
-$activeNav = 'browse';
-
 $query = trim((string) ($_GET['q'] ?? ''));
 $navSearchValue = $query;
 $sort = trim((string) ($_GET['sort'] ?? ($query !== '' ? 'best_match' : 'latest_update')));
@@ -82,6 +78,17 @@ $catalog = ComicModel::getFilterCatalog();
 $perPage = $view === 'list' ? 16 : 28;
 $result = ComicModel::browse($filters, $page, $perPage);
 
+$typeLabels = array('manga' => 'Manga', 'manhwa' => 'Manhwa', 'manhua' => 'Manhua', 'other' => 'Lainnya');
+$statusLabels = array(
+    'releasing' => 'Berjalan',
+    'finished' => 'Tamat',
+    'hiatus' => 'Hiatus',
+    'discontinued' => 'Dihentikan',
+    'not_yet_released' => 'Belum Rilis',
+);
+$ratingLabels = array('safe' => 'Safe', 'suggestive' => 'Suggestive', 'erotica' => 'Erotica');
+$demoLabels = array('shounen' => 'Shounen', 'seinen' => 'Seinen', 'shoujo' => 'Shoujo', 'josei' => 'Josei');
+
 $sortLabels = array(
     'best_match' => 'Paling Cocok',
     'latest_update' => 'Pembaruan Terbaru',
@@ -92,11 +99,27 @@ $sortLabels = array(
     'most_viewed_90d' => 'Populer 90 Hari',
     'most_viewed_all' => 'Populer Sepanjang Waktu',
     'most_followed' => 'Paling Banyak Diikuti',
-    'title_az' => 'Judul A–Z',
-    'title_za' => 'Judul Z–A',
+    'title_az' => 'Judul A-Z',
+    'title_za' => 'Judul Z-A',
     'year_newest' => 'Tahun Terbaru',
     'year_oldest' => 'Tahun Terlama',
 );
+
+$genreNameMap = array();
+foreach ($catalog['genres'] as $g) {
+    $genreNameMap[(string) $g['slug']] = (string) $g['name'];
+    $genreNameMap[(string) $g['id']] = (string) $g['name'];
+}
+$formatNameMap = array();
+foreach ($catalog['formats'] as $f) {
+    $formatNameMap[(string) $f['slug']] = (string) $f['name'];
+    $formatNameMap[(string) $f['id']] = (string) $f['name'];
+}
+$tagNameMap = array();
+foreach ($catalog['tags'] as $t) {
+    $tagNameMap[(string) $t['slug']] = (string) $t['name'];
+    $tagNameMap[(string) $t['id']] = (string) $t['name'];
+}
 
 $persistParams = array_filter(array(
     'q' => $query,
@@ -120,6 +143,77 @@ $persistParams = array_filter(array(
     return is_array($v) ? count($v) > 0 : $v !== '';
 });
 
+$buildRemoveUrl = static function (string $key, ?string $removeVal = null) use ($persistParams): string {
+    $next = $persistParams;
+    unset($next['page']);
+    if ($removeVal === null) {
+        unset($next[$key]);
+    } elseif (isset($next[$key]) && is_array($next[$key])) {
+        $next[$key] = array_values(array_filter($next[$key], static function ($item) use ($removeVal): bool {
+            return (string) $item !== $removeVal;
+        }));
+        if (count($next[$key]) === 0) {
+            unset($next[$key]);
+        }
+    }
+    $qs = http_build_query($next);
+    return base_url('browse.php') . ($qs !== '' ? '?' . $qs : '');
+};
+
+$activeChips = array();
+if ($query !== '') {
+    $activeChips[] = array('label' => 'Cari: ' . $query, 'remove' => $buildRemoveUrl('q'));
+}
+foreach ($selectedTypes as $v) {
+    $activeChips[] = array('label' => 'Tipe: ' . ($typeLabels[$v] ?? $v), 'remove' => $buildRemoveUrl('types', $v));
+}
+foreach ($selectedStatuses as $v) {
+    $activeChips[] = array('label' => 'Status: ' . ($statusLabels[$v] ?? $v), 'remove' => $buildRemoveUrl('statuses', $v));
+}
+foreach ($selectedRatings as $v) {
+    $activeChips[] = array('label' => 'Rating: ' . ($ratingLabels[$v] ?? $v), 'remove' => $buildRemoveUrl('content_ratings', $v));
+}
+foreach ($selectedDemos as $v) {
+    $activeChips[] = array('label' => 'Demografi: ' . ($demoLabels[$v] ?? $v), 'remove' => $buildRemoveUrl('demographics', $v));
+}
+foreach ($selectedGenres as $v) {
+    $activeChips[] = array('label' => 'Genre: ' . ($genreNameMap[$v] ?? $v), 'remove' => $buildRemoveUrl('genres', $v));
+}
+foreach ($selectedFormats as $v) {
+    $activeChips[] = array('label' => 'Format: ' . ($formatNameMap[$v] ?? $v), 'remove' => $buildRemoveUrl('formats', $v));
+}
+foreach ($selectedTags as $v) {
+    $activeChips[] = array('label' => 'Tag: ' . ($tagNameMap[$v] ?? $v), 'remove' => $buildRemoveUrl('tags', $v));
+}
+if ($yearFrom !== '') {
+    $activeChips[] = array('label' => 'Tahun >= ' . $yearFrom, 'remove' => $buildRemoveUrl('year_from'));
+}
+if ($yearTo !== '') {
+    $activeChips[] = array('label' => 'Tahun <= ' . $yearTo, 'remove' => $buildRemoveUrl('year_to'));
+}
+if ($chaptersMin !== '') {
+    $activeChips[] = array('label' => 'Bab >= ' . $chaptersMin, 'remove' => $buildRemoveUrl('chapters_min'));
+}
+if ($chaptersMax !== '') {
+    $activeChips[] = array('label' => 'Bab <= ' . $chaptersMax, 'remove' => $buildRemoveUrl('chapters_max'));
+}
+if ($author !== '') {
+    $activeChips[] = array('label' => 'Author: ' . $author, 'remove' => $buildRemoveUrl('author'));
+}
+if ($artist !== '') {
+    $activeChips[] = array('label' => 'Artist: ' . $artist, 'remove' => $buildRemoveUrl('artist'));
+}
+
+$activeFilterCount = count($activeChips) - ($query !== '' ? 1 : 0);
+$headingTitle = 'Daftar Komik';
+if (count($activeChips) === 1 && $query === '') {
+    $headingTitle = $activeChips[0]['label'];
+}
+
+$pageTitle = ($headingTitle !== 'Daftar Komik' ? $headingTitle . ' | Daftar Komik' : 'Jelajah Semua Komik') . ' | Iro Komik';
+$pageDescription = 'Cari dan saring seluruh katalog komik berdasarkan genre, tipe, status, demografi, rating konten, tahun rilis, dan jumlah bab.';
+$activeNav = 'browse';
+
 $gridUrl = base_url('browse.php') . '?' . http_build_query(array_merge($persistParams, array('view' => 'grid', 'page' => 1)));
 $listUrl = base_url('browse.php') . '?' . http_build_query(array_merge($persistParams, array('view' => 'list', 'page' => 1)));
 
@@ -129,10 +223,10 @@ require __DIR__ . '/includes/navbar.php';
 <main class="container browse-shell" id="mainContent">
   <?php $adSlot = 'top'; require __DIR__ . '/includes/ad_banner.php'; ?>
 
-  <div class="section-head" style="margin-top:18px;flex-wrap:wrap;">
+  <div class="section-head" style="margin-top:20px;flex-wrap:wrap;">
     <div>
-      <h1 style="margin:0;font-size:1.5rem;">Jelajah Semua Komik</h1>
-      <p class="muted" style="margin:4px 0 0;font-size:0.88rem;"><?php echo (int) $result['total']; ?> judul ditemukan</p>
+      <h1 style="margin:0;font-size:1.5rem;"><?php echo e($headingTitle); ?></h1>
+      <p class="muted" style="margin:4px 0 0;font-size:0.875rem;font-variant-numeric:tabular-nums;"><?php echo (int) $result['total']; ?> judul ditemukan</p>
     </div>
     <div class="section-actions" style="flex-wrap:wrap;">
       <a class="btn btn-sm" href="<?php echo e(base_url('browse.php?random=1')); ?>">Random Komik</a>
@@ -143,109 +237,136 @@ require __DIR__ . '/includes/navbar.php';
     </div>
   </div>
 
-  <form class="filter-panel" action="<?php echo e(base_url('browse.php')); ?>" method="get">
+  <form class="browse-filter-form" id="browseFilterForm" action="<?php echo e(base_url('browse.php')); ?>" method="get" data-auto-submit-form>
     <input type="hidden" name="view" value="<?php echo e($view); ?>">
-    <div class="form-grid-2">
-      <div class="form-field" style="margin:0;">
-        <label class="filter-label" for="browseQ">Kata Kunci</label>
-        <input class="input" type="search" id="browseQ" name="q" value="<?php echo e($query); ?>" placeholder="Judul, sinopsis, author, atau artist...">
+
+    <div class="browse-toolbar">
+      <div class="browse-search-field">
+        <label class="sr-only" for="browseQ">Kata Kunci</label>
+        <input class="input" type="search" id="browseQ" name="q" value="<?php echo e($query); ?>" placeholder="Cari judul, author, atau artist...">
       </div>
-      <div class="form-field" style="margin:0;">
-        <label class="filter-label" for="browseSort">Urutkan</label>
-        <select class="select" id="browseSort" name="sort">
+      <div class="browse-toolbar-actions">
+        <label class="sr-only" for="browseSort">Urutkan</label>
+        <select class="select browse-sort-select" id="browseSort" name="sort" data-auto-submit>
           <?php foreach ($sortLabels as $sortKey => $sortLabel): ?>
             <option value="<?php echo e($sortKey); ?>"<?php echo $sort === $sortKey ? ' selected' : ''; ?>><?php echo e($sortLabel); ?></option>
           <?php endforeach; ?>
         </select>
+        <button type="button"
+                class="btn btn-sm<?php echo $activeFilterCount > 0 ? ' btn-primary' : ''; ?>"
+                id="browseFilterToggle"
+                aria-expanded="false"
+                aria-controls="browseFilterDrawer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <circle cx="9" cy="7" r="2"></circle>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <circle cx="15" cy="17" r="2"></circle>
+          </svg>
+          <span>Filter<?php echo $activeFilterCount > 0 ? ' (' . $activeFilterCount . ')' : ''; ?></span>
+        </button>
       </div>
     </div>
 
-    <div class="filter-grid">
-      <div>
-        <span class="filter-label">Tipe</span>
+    <?php if (count($activeChips) > 0): ?>
+      <div class="active-filters-bar">
         <div class="chip-row">
-          <?php foreach (array('manga' => 'Manga', 'manhwa' => 'Manhwa', 'manhua' => 'Manhua', 'other' => 'Lainnya') as $k => $lbl): ?>
-            <label class="chip<?php echo in_array($k, $selectedTypes, true) ? ' is-active' : ''; ?>" style="cursor:pointer;">
-              <input type="checkbox" name="types[]" value="<?php echo e($k); ?>"<?php echo in_array($k, $selectedTypes, true) ? ' checked' : ''; ?>>
-              <?php echo e($lbl); ?>
-            </label>
+          <?php foreach ($activeChips as $ac): ?>
+            <a class="chip is-active active-filter-chip" href="<?php echo e($ac['remove']); ?>" aria-label="Hapus filter <?php echo e($ac['label']); ?>">
+              <span><?php echo e($ac['label']); ?></span>
+              <span aria-hidden="true">&times;</span>
+            </a>
           <?php endforeach; ?>
+          <a class="btn btn-ghost btn-sm" href="<?php echo e(base_url('browse.php?view=' . rawurlencode($view))); ?>">Reset semua</a>
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <div class="filter-panel filter-drawer" id="browseFilterDrawer" hidden>
+      <div class="filter-grid" style="margin-top:0;">
+        <div>
+          <span class="filter-label">Tipe</span>
+          <div class="chip-row">
+            <?php foreach ($typeLabels as $k => $lbl): ?>
+              <label class="chip<?php echo in_array($k, $selectedTypes, true) ? ' is-active' : ''; ?>">
+                <input type="checkbox" name="types[]" value="<?php echo e($k); ?>" data-auto-submit<?php echo in_array($k, $selectedTypes, true) ? ' checked' : ''; ?>>
+                <?php echo e($lbl); ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div>
+          <span class="filter-label">Status</span>
+          <div class="chip-row">
+            <?php foreach ($statusLabels as $k => $lbl): ?>
+              <label class="chip<?php echo in_array($k, $selectedStatuses, true) ? ' is-active' : ''; ?>">
+                <input type="checkbox" name="statuses[]" value="<?php echo e($k); ?>" data-auto-submit<?php echo in_array($k, $selectedStatuses, true) ? ' checked' : ''; ?>>
+                <?php echo e($lbl); ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div>
+          <span class="filter-label">Rating Konten</span>
+          <div class="chip-row">
+            <?php foreach ($ratingLabels as $k => $lbl): ?>
+              <label class="chip<?php echo in_array($k, $selectedRatings, true) ? ' is-active' : ''; ?>">
+                <input type="checkbox" name="content_ratings[]" value="<?php echo e($k); ?>" data-auto-submit<?php echo in_array($k, $selectedRatings, true) ? ' checked' : ''; ?>>
+                <?php echo e($lbl); ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div>
+          <span class="filter-label">Demografi</span>
+          <div class="chip-row">
+            <?php foreach ($demoLabels as $k => $lbl): ?>
+              <label class="chip<?php echo in_array($k, $selectedDemos, true) ? ' is-active' : ''; ?>">
+                <input type="checkbox" name="demographics[]" value="<?php echo e($k); ?>" data-auto-submit<?php echo in_array($k, $selectedDemos, true) ? ' checked' : ''; ?>>
+                <?php echo e($lbl); ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div>
+          <span class="filter-label">Tahun Rilis &amp; Jumlah Bab</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input class="input" type="number" name="year_from" placeholder="Tahun dari" value="<?php echo e($yearFrom); ?>" aria-label="Tahun rilis dari" min="1950" max="2035">
+            <input class="input" type="number" name="year_to" placeholder="Tahun sampai" value="<?php echo e($yearTo); ?>" aria-label="Tahun rilis sampai" min="1950" max="2035">
+            <input class="input" type="number" name="chapters_min" placeholder="Min bab" value="<?php echo e($chaptersMin); ?>" aria-label="Minimal jumlah bab" min="0">
+            <input class="input" type="number" name="chapters_max" placeholder="Maks bab" value="<?php echo e($chaptersMax); ?>" aria-label="Maksimal jumlah bab" min="0">
+          </div>
+        </div>
+
+        <div>
+          <span class="filter-label">Author / Artist &amp; Mode Taksonomi</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input class="input" type="text" name="author" placeholder="Author..." value="<?php echo e($author); ?>" aria-label="Author">
+            <input class="input" type="text" name="artist" placeholder="Artist..." value="<?php echo e($artist); ?>" aria-label="Artist">
+          </div>
+          <div style="margin-top:8px;">
+            <label class="sr-only" for="browseMatch">Mode pencocokan genre/tag/format</label>
+            <select class="select" id="browseMatch" name="match" data-auto-submit>
+              <option value="and"<?php echo $match === 'and' ? ' selected' : ''; ?>>Cocokkan semua (AND)</option>
+              <option value="or"<?php echo $match === 'or' ? ' selected' : ''; ?>>Cocokkan salah satu (OR)</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <div>
-        <span class="filter-label">Status</span>
-        <div class="chip-row">
-          <?php foreach (array('releasing' => 'Berjalan', 'finished' => 'Tamat', 'hiatus' => 'Hiatus', 'discontinued' => 'Dihentikan', 'not_yet_released' => 'Belum Rilis') as $k => $lbl): ?>
-            <label class="chip<?php echo in_array($k, $selectedStatuses, true) ? ' is-active' : ''; ?>" style="cursor:pointer;">
-              <input type="checkbox" name="statuses[]" value="<?php echo e($k); ?>"<?php echo in_array($k, $selectedStatuses, true) ? ' checked' : ''; ?>>
-              <?php echo e($lbl); ?>
-            </label>
-          <?php endforeach; ?>
-        </div>
-      </div>
-
-      <div>
-        <span class="filter-label">Rating Konten</span>
-        <div class="chip-row">
-          <?php foreach (array('safe' => 'Safe', 'suggestive' => 'Suggestive', 'erotica' => 'Erotica') as $k => $lbl): ?>
-            <label class="chip<?php echo in_array($k, $selectedRatings, true) ? ' is-active' : ''; ?>" style="cursor:pointer;">
-              <input type="checkbox" name="content_ratings[]" value="<?php echo e($k); ?>"<?php echo in_array($k, $selectedRatings, true) ? ' checked' : ''; ?>>
-              <?php echo e($lbl); ?>
-            </label>
-          <?php endforeach; ?>
-        </div>
-      </div>
-
-      <div>
-        <span class="filter-label">Demografi</span>
-        <div class="chip-row">
-          <?php foreach (array('shounen' => 'Shounen', 'seinen' => 'Seinen', 'shoujo' => 'Shoujo', 'josei' => 'Josei') as $k => $lbl): ?>
-            <label class="chip<?php echo in_array($k, $selectedDemos, true) ? ' is-active' : ''; ?>" style="cursor:pointer;">
-              <input type="checkbox" name="demographics[]" value="<?php echo e($k); ?>"<?php echo in_array($k, $selectedDemos, true) ? ' checked' : ''; ?>>
-              <?php echo e($lbl); ?>
-            </label>
-          <?php endforeach; ?>
-        </div>
-      </div>
-
-      <div>
-        <span class="filter-label">Tahun Rilis &amp; Jumlah Bab</span>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input class="input" type="number" name="year_from" placeholder="Tahun dari" value="<?php echo e($yearFrom); ?>" aria-label="Tahun rilis dari" min="1950" max="2035">
-          <input class="input" type="number" name="year_to" placeholder="Tahun sampai" value="<?php echo e($yearTo); ?>" aria-label="Tahun rilis sampai" min="1950" max="2035">
-          <input class="input" type="number" name="chapters_min" placeholder="Min bab" value="<?php echo e($chaptersMin); ?>" aria-label="Minimal jumlah bab" min="0">
-          <input class="input" type="number" name="chapters_max" placeholder="Maks bab" value="<?php echo e($chaptersMax); ?>" aria-label="Maksimal jumlah bab" min="0">
-        </div>
-      </div>
-
-      <div>
-        <span class="filter-label">Author / Artist &amp; Mode Taksonomi</span>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input class="input" type="text" name="author" placeholder="Author..." value="<?php echo e($author); ?>" aria-label="Author">
-          <input class="input" type="text" name="artist" placeholder="Artist..." value="<?php echo e($artist); ?>" aria-label="Artist">
-        </div>
-        <div style="margin-top:8px;">
-          <label class="sr-only" for="browseMatch">Mode pencocokan genre/tag/format</label>
-          <select class="select" id="browseMatch" name="match">
-            <option value="and"<?php echo $match === 'and' ? ' selected' : ''; ?>>Cocokkan SEMUA (AND)</option>
-            <option value="or"<?php echo $match === 'or' ? ' selected' : ''; ?>>Cocokkan SALAH SATU (OR)</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <details style="margin-top:14px;"<?php echo (count($selectedGenres) + count($selectedFormats) + count($selectedTags)) > 0 ? ' open' : ''; ?>>
-      <summary style="cursor:pointer;font-weight:600;font-size:0.9rem;color:var(--accent);">Filter Genre, Format &amp; Tag</summary>
-      <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px;">
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px;">
         <?php if (count($catalog['genres']) > 0): ?>
           <div>
             <span class="filter-label">Genre</span>
             <div class="chip-row">
               <?php foreach ($catalog['genres'] as $g): ?>
                 <?php $checked = in_array((string) $g['slug'], $selectedGenres, true) || in_array((string) $g['id'], $selectedGenres, true); ?>
-                <label class="chip<?php echo $checked ? ' is-active' : ''; ?>" style="cursor:pointer;">
-                  <input type="checkbox" name="genres[]" value="<?php echo e((string) $g['slug']); ?>"<?php echo $checked ? ' checked' : ''; ?>>
+                <label class="chip<?php echo $checked ? ' is-active' : ''; ?>">
+                  <input type="checkbox" name="genres[]" value="<?php echo e((string) $g['slug']); ?>" data-auto-submit<?php echo $checked ? ' checked' : ''; ?>>
                   <?php echo e((string) $g['name']); ?>
                 </label>
               <?php endforeach; ?>
@@ -259,8 +380,8 @@ require __DIR__ . '/includes/navbar.php';
             <div class="chip-row">
               <?php foreach ($catalog['formats'] as $f): ?>
                 <?php $checked = in_array((string) $f['slug'], $selectedFormats, true) || in_array((string) $f['id'], $selectedFormats, true); ?>
-                <label class="chip<?php echo $checked ? ' is-active' : ''; ?>" style="cursor:pointer;">
-                  <input type="checkbox" name="formats[]" value="<?php echo e((string) $f['slug']); ?>"<?php echo $checked ? ' checked' : ''; ?>>
+                <label class="chip<?php echo $checked ? ' is-active' : ''; ?>">
+                  <input type="checkbox" name="formats[]" value="<?php echo e((string) $f['slug']); ?>" data-auto-submit<?php echo $checked ? ' checked' : ''; ?>>
                   <?php echo e((string) $f['name']); ?>
                 </label>
               <?php endforeach; ?>
@@ -274,8 +395,8 @@ require __DIR__ . '/includes/navbar.php';
             <div class="chip-row">
               <?php foreach ($catalog['tags'] as $t): ?>
                 <?php $checked = in_array((string) $t['slug'], $selectedTags, true) || in_array((string) $t['id'], $selectedTags, true); ?>
-                <label class="chip<?php echo $checked ? ' is-active' : ''; ?>" style="cursor:pointer;">
-                  <input type="checkbox" name="tags[]" value="<?php echo e((string) $t['slug']); ?>"<?php echo $checked ? ' checked' : ''; ?>>
+                <label class="chip<?php echo $checked ? ' is-active' : ''; ?>">
+                  <input type="checkbox" name="tags[]" value="<?php echo e((string) $t['slug']); ?>" data-auto-submit<?php echo $checked ? ' checked' : ''; ?>>
                   <?php echo e((string) $t['name']); ?>
                 </label>
               <?php endforeach; ?>
@@ -283,11 +404,11 @@ require __DIR__ . '/includes/navbar.php';
           </div>
         <?php endif; ?>
       </div>
-    </details>
 
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
-      <a class="btn btn-sm" href="<?php echo e(base_url('browse.php')); ?>">Reset Filter</a>
-      <button type="submit" class="btn btn-primary btn-sm">Terapkan Filter</button>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
+        <a class="btn btn-sm" href="<?php echo e(base_url('browse.php?view=' . rawurlencode($view))); ?>">Reset Filter</a>
+        <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+      </div>
     </div>
   </form>
 

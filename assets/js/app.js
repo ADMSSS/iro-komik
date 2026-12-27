@@ -453,12 +453,63 @@
     }, { capture: true });
   }
 
+  function initBrowseFilters() {
+    var form = document.querySelector('[data-auto-submit-form]');
+    if (!form) return;
+    var toggle = document.getElementById('browseFilterToggle');
+    var drawer = document.getElementById('browseFilterDrawer');
+
+    if (toggle && drawer) {
+      toggle.addEventListener('click', function () {
+        var willOpen = drawer.hidden;
+        drawer.hidden = !willOpen;
+        toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !drawer.hidden) {
+          drawer.hidden = true;
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.focus();
+        }
+      });
+    }
+
+    function navigateClean() {
+      var fd = new FormData(form);
+      var params = new URLSearchParams();
+      var qVal = String(fd.get('q') || '').trim();
+      fd.forEach(function (val, key) {
+        var s = String(val || '').trim();
+        if (!s) return;
+        if (key === 'view' && s === 'grid') return;
+        if (key === 'match' && s === 'and') return;
+        if (key === 'sort' && s === 'latest_update' && !qVal) return;
+        params.append(key, s);
+      });
+      var qs = params.toString();
+      var base = form.getAttribute('action') || location.pathname;
+      location.href = qs ? (base + '?' + qs) : base;
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      navigateClean();
+    });
+
+    form.addEventListener('change', function (ev) {
+      var target = ev.target;
+      if (!target || !target.hasAttribute('data-auto-submit')) return;
+      navigateClean();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initNavbar();
     initLiveSearch();
     initForms();
     initShareBars();
     initPopTabAd();
+    initBrowseFilters();
   });
 
   window.IroApp = {
