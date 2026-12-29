@@ -64,14 +64,73 @@ function iro_asset_url(?string $path): string
 function iro_placeholder_cover(): string
 {
     $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 480">'
-        . '<rect width="320" height="480" fill="#1e252c"/>'
-        . '<rect x="18" y="18" width="284" height="444" rx="14" fill="none" stroke="#2a333d" stroke-width="2"/>'
-        . '<circle cx="160" cy="210" r="38" fill="#5ce1e6" fill-opacity="0.16"/>'
-        . '<text x="160" y="218" text-anchor="middle" fill="#5ce1e6" font-family="sans-serif" font-size="28" font-weight="700">I</text>'
-        . '<text x="160" y="280" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="16" font-weight="600">IRO KOMIK</text>'
+        . '<rect width="320" height="480" fill="#1d1d24"/>'
+        . '<rect x="18" y="18" width="284" height="444" rx="14" fill="none" stroke="#2a2a34" stroke-width="2"/>'
+        . '<circle cx="160" cy="210" r="38" fill="#ff5c77" fill-opacity="0.16"/>'
+        . '<text x="160" y="218" text-anchor="middle" fill="#ff5c77" font-family="sans-serif" font-size="28" font-weight="700">I</text>'
+        . '<text x="160" y="280" text-anchor="middle" fill="#a1a1af" font-family="sans-serif" font-size="16" font-weight="600">IRO KOMIK</text>'
         . '</svg>';
 
     return 'data:image/svg+xml;charset=UTF-8,' . rawurlencode($svg);
+}
+
+function iro_icon(string $name, string $class = 'ico'): string
+{
+    $cls = e($class);
+    switch ($name) {
+        case 'star':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"/></svg>';
+        case 'close':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        case 'contrast':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>';
+        case 'ext':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>';
+        case 'check':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+        case 'check_box':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><polyline points="9 12 11.2 14.2 15.5 9.5"/></svg>';
+        case 'arrow_up':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
+        case 'arrow_down':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+        case 'arrow_right':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
+        case 'arrow_left':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+        case 'bell':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+        case 'heart':
+            return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+        default:
+            return '';
+    }
+}
+
+function iro_time_ago_short(string $datetime): string
+{
+    $ts = strtotime($datetime);
+    if ($ts === false) {
+        return $datetime;
+    }
+    $diff = time() - $ts;
+    if ($diff < 60) {
+        return 'Baru saja';
+    }
+    if ($diff < 3600) {
+        return ((int) floor($diff / 60)) . ' mnt lalu';
+    }
+    if ($diff < 86400) {
+        return ((int) floor($diff / 3600)) . ' jam lalu';
+    }
+    if ($diff < 2592000) {
+        return ((int) floor($diff / 86400)) . ' hari lalu';
+    }
+    if ($diff < 31536000) {
+        return ((int) floor($diff / 2592000)) . ' bln lalu';
+    }
+
+    return ((int) floor($diff / 31536000)) . ' thn lalu';
 }
 
 function iro_cover_src(?string $path): string
@@ -321,7 +380,7 @@ function iro_render_pagination(int $page, int $totalPages, array $queryParams, s
 
     $html = '<nav class="pagination" aria-label="Navigasi halaman">';
     if ($page > 1) {
-        $html .= '<a class="page-btn" href="' . e($build($page - 1)) . '">&laquo; Previous</a>';
+        $html .= '<a class="page-btn" href="' . e($build($page - 1)) . '">' . iro_icon('arrow_left', 'ico-sm') . ' Sebelumnya</a>';
     }
 
     $start = max(1, $page - 2);
@@ -333,7 +392,7 @@ function iro_render_pagination(int $page, int $totalPages, array $queryParams, s
     }
 
     if ($page < $totalPages) {
-        $html .= '<a class="page-btn" href="' . e($build($page + 1)) . '">Next &raquo;</a>';
+        $html .= '<a class="page-btn" href="' . e($build($page + 1)) . '">Berikutnya ' . iro_icon('arrow_right', 'ico-sm') . '</a>';
     }
     $html .= '</nav>';
 
@@ -362,7 +421,7 @@ function iro_render_emergency_strip(): string
 
     return '<div class="container"><div class="emergency-strip" role="status">'
         . '<span>' . $content . '</span>'
-        . '<button type="button" class="btn btn-sm btn-ghost" data-dismiss-strip aria-label="Tutup pemberitahuan">&times;</button>'
+        . '<button type="button" class="btn btn-sm btn-ghost" data-dismiss-strip aria-label="Tutup pemberitahuan">' . iro_icon('close', 'ico-sm') . '</button>'
         . '</div></div>';
 }
 

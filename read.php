@@ -141,13 +141,13 @@ require __DIR__ . '/includes/navbar.php';
   <div class="container" id="readerBottomAnchor">
     <div class="reader-nav-bottom">
       <?php if ($prevId !== null): ?>
-        <a class="btn" href="<?php echo e(base_url('read.php?chapter_id=' . $prevId)); ?>">&laquo; Chapter Sebelumnya</a>
+        <a class="btn" href="<?php echo e(base_url('read.php?chapter_id=' . $prevId)); ?>"><?php echo iro_icon('arrow_left', 'ico-sm'); ?> Chapter Sebelumnya</a>
       <?php endif; ?>
       <a class="btn" href="<?php echo e($comicUrl); ?>">Detail</a>
       <?php if ($isQueueMode && $iroCurrentUser !== null): ?>
-        <button type="button" class="btn btn-primary" data-queue-next>Lanjut Antrean &raquo;</button>
+        <button type="button" class="btn btn-primary" data-queue-next>Lanjut Antrean <?php echo iro_icon('arrow_right', 'ico-sm'); ?></button>
       <?php elseif ($nextId !== null): ?>
-        <a class="btn btn-primary" href="<?php echo e(base_url('read.php?chapter_id=' . $nextId)); ?>">Chapter Berikutnya &raquo;</a>
+        <a class="btn btn-primary" href="<?php echo e(base_url('read.php?chapter_id=' . $nextId)); ?>">Chapter Berikutnya <?php echo iro_icon('arrow_right', 'ico-sm'); ?></a>
       <?php endif; ?>
     </div>
 
@@ -212,16 +212,16 @@ require __DIR__ . '/includes/navbar.php';
 </main>
 
 <nav class="reader-pager" id="readerPager" hidden aria-label="Navigasi halaman">
-  <button type="button" class="reader-pager-btn" id="readerPrevPage">&larr; Page</button>
-  <span class="reader-pager-count" id="readerPageIndicator">Page 1 / <?php echo max(1, $pageCount); ?></span>
-  <button type="button" class="reader-pager-btn" id="readerNextPage">Page &rarr;</button>
+  <button type="button" class="reader-pager-btn" id="readerPrevPage"><?php echo iro_icon('arrow_left', 'ico-sm'); ?> Halaman</button>
+  <span class="reader-pager-count" id="readerPageIndicator">Hal. 1 / <?php echo max(1, $pageCount); ?></span>
+  <button type="button" class="reader-pager-btn" id="readerNextPage">Halaman <?php echo iro_icon('arrow_right', 'ico-sm'); ?></button>
 </nav>
 
 <div class="reader-panel-backdrop" id="readerChapterModal" aria-hidden="true">
   <div class="reader-modal-card" role="dialog" aria-modal="true" aria-labelledby="readerChapterTitle">
     <div class="reader-panel-head">
-      <h2 class="reader-panel-title" id="readerChapterTitle">Chapter List</h2>
-      <button type="button" class="reader-panel-close" data-reader-close aria-label="Tutup daftar chapter">&times;</button>
+      <h2 class="reader-panel-title" id="readerChapterTitle">Daftar Chapter</h2>
+      <button type="button" class="reader-panel-close" data-reader-close aria-label="Tutup daftar chapter"><?php echo iro_icon('close', 'ico-md'); ?></button>
     </div>
     <div class="reader-chapter-search-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -229,7 +229,7 @@ require __DIR__ . '/includes/navbar.php';
         <path d="M20 20l-3.5-3.5"></path>
       </svg>
       <label class="sr-only" for="readerChapterSearch">Cari chapter</label>
-      <input type="search" id="readerChapterSearch" class="reader-chapter-search" placeholder="Search chapter..." autocomplete="off">
+      <input type="search" id="readerChapterSearch" class="reader-chapter-search" placeholder="Cari chapter..." autocomplete="off">
     </div>
     <div class="reader-chapter-list" id="readerChapterList">
       <?php foreach ($allChapters as $opt): ?>
@@ -249,7 +249,7 @@ require __DIR__ . '/includes/navbar.php';
               <span class="muted" style="font-size:0.8rem;margin-left:6px;"><?php echo e($optTitle); ?></span>
             <?php endif; ?>
           </span>
-          <span class="reader-chapter-arrow" aria-hidden="true">&rarr;</span>
+          <span class="reader-chapter-arrow"><?php echo iro_icon('arrow_right', 'ico-sm'); ?></span>
         </a>
       <?php endforeach; ?>
       <div class="muted" id="readerChapterEmpty" style="text-align:center;padding:18px 8px;font-size:0.86rem;" hidden>Chapter tidak ditemukan.</div>
@@ -260,13 +260,13 @@ require __DIR__ . '/includes/navbar.php';
 <div class="reader-settings-pop" id="readerSettingsPanel" role="dialog" aria-labelledby="readerSettingsTitle" hidden>
   <div class="reader-panel-head">
     <h2 class="reader-panel-title" id="readerSettingsTitle">Pengaturan Baca</h2>
-    <button type="button" class="reader-panel-close" data-reader-close aria-label="Tutup pengaturan baca">&times;</button>
+    <button type="button" class="reader-panel-close" data-reader-close aria-label="Tutup pengaturan baca"><?php echo iro_icon('close', 'ico-md'); ?></button>
   </div>
 
   <div class="reader-settings-body">
     <div class="reader-setting-group">
-      <div class="reader-setting-label">Reading mode</div>
-      <div class="reader-btn-grid cols-3" role="group" aria-label="Reading mode">
+      <div class="reader-setting-label">Mode baca</div>
+      <div class="reader-btn-grid cols-3" role="group" aria-label="Mode baca">
         <button type="button" class="reader-opt-btn is-active" data-reader-mode="long">Long strip</button>
         <button type="button" class="reader-opt-btn" data-reader-mode="webtoon">Webtoon</button>
         <button type="button" class="reader-opt-btn" data-reader-mode="paged">Single page</button>
@@ -274,23 +274,23 @@ require __DIR__ . '/includes/navbar.php';
     </div>
 
     <div class="reader-setting-group">
-      <div class="reader-setting-label">Image fit</div>
-      <div class="reader-btn-grid cols-3" role="group" aria-label="Image fit">
-        <button type="button" class="reader-opt-btn is-active" data-reader-fit="fit-width">Fit width</button>
-        <button type="button" class="reader-opt-btn" data-reader-fit="fit-height">Fit height</button>
-        <button type="button" class="reader-opt-btn" data-reader-fit="original">Original</button>
+      <div class="reader-setting-label">Skala gambar</div>
+      <div class="reader-btn-grid cols-3" role="group" aria-label="Skala gambar">
+        <button type="button" class="reader-opt-btn is-active" data-reader-fit="fit-width">Pas lebar</button>
+        <button type="button" class="reader-opt-btn" data-reader-fit="fit-height">Pas tinggi</button>
+        <button type="button" class="reader-opt-btn" data-reader-fit="original">Asli</button>
       </div>
     </div>
 
     <div class="reader-setting-group" id="readerWidthControls">
       <div class="reader-slider-row">
-        <label class="reader-setting-label" for="readerPageWidthRange">Page width</label>
+        <label class="reader-setting-label" for="readerPageWidthRange">Lebar halaman</label>
         <span class="reader-slider-val" id="readerPageWidthVal">100%</span>
       </div>
       <input type="range" class="reader-range" id="readerPageWidthRange" min="30" max="100" step="5" value="100">
 
       <div class="reader-slider-row" style="margin-top:10px;">
-        <label class="reader-setting-label" for="readerMaxWidthRange">Maximum width</label>
+        <label class="reader-setting-label" for="readerMaxWidthRange">Lebar maksimal</label>
         <span class="reader-slider-val" id="readerMaxWidthVal">920 px</span>
       </div>
       <input type="range" class="reader-range" id="readerMaxWidthRange" min="480" max="1600" step="20" value="920">
@@ -298,7 +298,7 @@ require __DIR__ . '/includes/navbar.php';
 
     <div class="reader-setting-group" id="readerHeightControls" hidden>
       <div class="reader-slider-row">
-        <label class="reader-setting-label" for="readerMaxHeightRange">Maximum height</label>
+        <label class="reader-setting-label" for="readerMaxHeightRange">Tinggi maksimal</label>
         <span class="reader-slider-val" id="readerMaxHeightVal">92 vh</span>
       </div>
       <input type="range" class="reader-range" id="readerMaxHeightRange" min="50" max="100" step="2" value="92">
@@ -306,42 +306,42 @@ require __DIR__ . '/includes/navbar.php';
 
     <div class="reader-setting-group" id="readerGapControls">
       <div class="reader-slider-row">
-        <label class="reader-setting-label" for="readerPageGapRange">Page gap</label>
+        <label class="reader-setting-label" for="readerPageGapRange">Jarak antar gambar</label>
         <span class="reader-slider-val" id="readerPageGapVal">8 px</span>
       </div>
       <input type="range" class="reader-range" id="readerPageGapRange" min="0" max="32" step="2" value="8">
     </div>
 
     <div class="reader-setting-group">
-      <div class="reader-setting-label">Background <span class="muted" style="font-weight:400;font-size:0.75rem;">(jarak antar gambar)</span></div>
-      <div class="reader-btn-grid cols-4" role="group" aria-label="Background jarak komik">
-        <button type="button" class="reader-opt-btn is-active" data-reader-bg="default">Default</button>
-        <button type="button" class="reader-opt-btn" data-reader-bg="black">Black</button>
-        <button type="button" class="reader-opt-btn" data-reader-bg="gray">Gray</button>
-        <button type="button" class="reader-opt-btn" data-reader-bg="white">White</button>
+      <div class="reader-setting-label">Latar jarak <span class="muted" style="font-weight:400;font-size:0.75rem;">(antar gambar)</span></div>
+      <div class="reader-btn-grid cols-4" role="group" aria-label="Latar jarak komik">
+        <button type="button" class="reader-opt-btn is-active" data-reader-bg="default">Bawaan</button>
+        <button type="button" class="reader-opt-btn" data-reader-bg="black">Hitam</button>
+        <button type="button" class="reader-opt-btn" data-reader-bg="gray">Abu</button>
+        <button type="button" class="reader-opt-btn" data-reader-bg="white">Putih</button>
       </div>
     </div>
 
     <div class="reader-setting-group">
       <div class="reader-slider-row">
-        <label class="reader-setting-label" for="readerAutoSpeedRange">Auto-scroll speed</label>
+        <label class="reader-setting-label" for="readerAutoSpeedRange">Kecepatan auto-scroll</label>
         <span class="reader-slider-val" id="readerAutoSpeedVal">3x</span>
       </div>
       <input type="range" class="reader-range" id="readerAutoSpeedRange" min="1" max="10" step="1" value="3">
     </div>
 
     <div class="reader-setting-group" style="margin-bottom:0;">
-      <div class="reader-setting-label">Reading preferences</div>
+      <div class="reader-setting-label">Preferensi baca</div>
       <label class="reader-check-row">
-        <span>Hide controls when scrolling down</span>
+        <span>Sembunyikan panel saat gulir turun</span>
         <input type="checkbox" id="readerPrefHideControls" checked>
       </label>
       <label class="reader-check-row">
-        <span>Show page numbers</span>
+        <span>Tampilkan nomor halaman</span>
         <input type="checkbox" id="readerPrefPageNumbers" checked>
       </label>
       <label class="reader-check-row">
-        <span>Preload next pages</span>
+        <span>Muat awal halaman berikutnya</span>
         <input type="checkbox" id="readerPrefPreload" checked>
       </label>
     </div>
@@ -355,7 +355,7 @@ require __DIR__ . '/includes/navbar.php';
       <line x1="4" y1="12" x2="16" y2="12"></line>
       <line x1="4" y1="18" x2="12" y2="18"></line>
     </svg>
-    <span>Chapters</span>
+    <span>Chapter</span>
   </button>
 
   <button type="button" class="reader-dock-btn" id="readerAutoScrollBtn" aria-pressed="false">

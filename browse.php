@@ -198,10 +198,10 @@ if ($chaptersMax !== '') {
     $activeChips[] = array('label' => 'Bab <= ' . $chaptersMax, 'remove' => $buildRemoveUrl('chapters_max'));
 }
 if ($author !== '') {
-    $activeChips[] = array('label' => 'Author: ' . $author, 'remove' => $buildRemoveUrl('author'));
+    $activeChips[] = array('label' => 'Penulis: ' . $author, 'remove' => $buildRemoveUrl('author'));
 }
 if ($artist !== '') {
-    $activeChips[] = array('label' => 'Artist: ' . $artist, 'remove' => $buildRemoveUrl('artist'));
+    $activeChips[] = array('label' => 'Ilustrator: ' . $artist, 'remove' => $buildRemoveUrl('artist'));
 }
 
 $activeFilterCount = count($activeChips) - ($query !== '' ? 1 : 0);
@@ -229,10 +229,10 @@ require __DIR__ . '/includes/navbar.php';
       <p class="muted" style="margin:4px 0 0;font-size:0.875rem;font-variant-numeric:tabular-nums;"><?php echo (int) $result['total']; ?> judul ditemukan</p>
     </div>
     <div class="section-actions" style="flex-wrap:wrap;">
-      <a class="btn btn-sm" href="<?php echo e(base_url('browse.php?random=1')); ?>">Random Komik</a>
+      <a class="btn btn-sm" href="<?php echo e(base_url('browse.php?random=1')); ?>">Komik Acak</a>
       <div class="tab-pills" role="group" aria-label="Mode tampilan">
         <a class="tab-pill<?php echo $view === 'grid' ? ' is-active' : ''; ?>" href="<?php echo e($gridUrl); ?>">Grid</a>
-        <a class="tab-pill<?php echo $view === 'list' ? ' is-active' : ''; ?>" href="<?php echo e($listUrl); ?>">List</a>
+        <a class="tab-pill<?php echo $view === 'list' ? ' is-active' : ''; ?>" href="<?php echo e($listUrl); ?>">Daftar</a>
       </div>
     </div>
   </div>
@@ -243,7 +243,7 @@ require __DIR__ . '/includes/navbar.php';
     <div class="browse-toolbar">
       <div class="browse-search-field">
         <label class="sr-only" for="browseQ">Kata Kunci</label>
-        <input class="input" type="search" id="browseQ" name="q" value="<?php echo e($query); ?>" placeholder="Cari judul, author, atau artist...">
+        <input class="input" type="search" id="browseQ" name="q" value="<?php echo e($query); ?>" placeholder="Cari judul, penulis, atau ilustrator...">
       </div>
       <div class="browse-toolbar-actions">
         <label class="sr-only" for="browseSort">Urutkan</label>
@@ -274,7 +274,7 @@ require __DIR__ . '/includes/navbar.php';
           <?php foreach ($activeChips as $ac): ?>
             <a class="chip is-active active-filter-chip" href="<?php echo e($ac['remove']); ?>" aria-label="Hapus filter <?php echo e($ac['label']); ?>">
               <span><?php echo e($ac['label']); ?></span>
-              <span aria-hidden="true">&times;</span>
+              <?php echo iro_icon('close', 'ico-sm'); ?>
             </a>
           <?php endforeach; ?>
           <a class="btn btn-ghost btn-sm" href="<?php echo e(base_url('browse.php?view=' . rawurlencode($view))); ?>">Reset semua</a>
@@ -343,10 +343,10 @@ require __DIR__ . '/includes/navbar.php';
         </div>
 
         <div>
-          <span class="filter-label">Author / Artist &amp; Mode Taksonomi</span>
+          <span class="filter-label">Penulis / Ilustrator &amp; Mode Taksonomi</span>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <input class="input" type="text" name="author" placeholder="Author..." value="<?php echo e($author); ?>" aria-label="Author">
-            <input class="input" type="text" name="artist" placeholder="Artist..." value="<?php echo e($artist); ?>" aria-label="Artist">
+            <input class="input" type="text" name="author" placeholder="Penulis..." value="<?php echo e($author); ?>" aria-label="Penulis">
+            <input class="input" type="text" name="artist" placeholder="Ilustrator..." value="<?php echo e($artist); ?>" aria-label="Ilustrator">
           </div>
           <div style="margin-top:8px;">
             <label class="sr-only" for="browseMatch">Mode pencocokan genre/tag/format</label>
@@ -434,7 +434,7 @@ require __DIR__ . '/includes/navbar.php';
             <div class="list-card-body">
               <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;">
                 <h3 style="margin:0;font-size:1rem;"><a href="<?php echo e($cUrl); ?>"><?php echo e((string) $comic['title']); ?></a></h3>
-                <?php if ($cRating > 0): ?><span class="badge badge-gold">&#9733; <?php echo number_format($cRating, 1); ?></span><?php endif; ?>
+                <?php if ($cRating > 0): ?><span class="badge badge-gold"><?php echo iro_icon('star', 'ico-sm'); ?> <?php echo number_format($cRating, 1); ?></span><?php endif; ?>
               </div>
               <div class="chip-row">
                 <span class="badge"><?php echo e(iro_type_label((string) $comic['type'])); ?></span>

@@ -62,11 +62,10 @@ require __DIR__ . '/includes/navbar.php';
             <a class="coverflow-slide<?php echo $idx === 0 ? ' is-active' : ''; ?>" href="<?php echo e(base_url('comic.php?slug=' . rawurlencode($heroSlug))); ?>">
               <img src="<?php echo e($heroCover); ?>" alt="Sorotan <?php echo e($heroTitle); ?>" width="212" height="318"<?php echo $idx < 3 ? ' fetchpriority="high" decoding="async"' : ' loading="lazy" decoding="async"'; ?>>
               <div class="coverflow-info">
-                <span class="cover-tag"><?php echo e(iro_type_label((string) $hero['type'])); ?></span>
                 <div class="coverflow-title"><?php echo e($heroTitle); ?></div>
                 <div class="coverflow-meta">
-                  <?php echo e($heroCh); ?>
-                  <?php if ($heroRating > 0): ?> &middot; &#9733; <?php echo number_format($heroRating, 1); ?><?php endif; ?>
+                  <?php echo e(iro_type_label((string) $hero['type'])); ?> &middot; <?php echo e($heroCh); ?>
+                  <?php if ($heroRating > 0): ?> &middot; <?php echo iro_icon('star', 'ico-sm'); ?> <?php echo number_format($heroRating, 1); ?><?php endif; ?>
                 </div>
               </div>
             </a>
@@ -90,14 +89,12 @@ require __DIR__ . '/includes/navbar.php';
   <div class="container">
     <div class="home-layout">
       <div class="home-main">
-        <?php require __DIR__ . '/includes/share_bar.php'; ?>
-
         <?php $adSlot = 'top'; require __DIR__ . '/includes/ad_banner.php'; ?>
 
         <?php if ($iroCurrentUser !== null && count($followedNew) > 0): ?>
           <section class="row-carousel" data-carousel="row" aria-label="Bab baru dari komik yang diikuti">
             <div class="section-head">
-              <h2 class="section-title">New Chapters from Followed Comics</h2>
+              <h2 class="section-title">Bab Baru dari Komik Diikuti</h2>
               <div class="section-actions">
                 <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                 <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
@@ -116,7 +113,7 @@ require __DIR__ . '/includes/navbar.php';
         <?php if ($iroCurrentUser !== null && count($historyItems) > 0): ?>
           <section class="row-carousel" data-carousel="row" aria-label="Riwayat baca">
             <div class="section-head">
-              <h2 class="section-title">Reading History</h2>
+              <h2 class="section-title">Riwayat Baca</h2>
               <div class="section-actions">
                 <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                 <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
@@ -145,7 +142,7 @@ require __DIR__ . '/includes/navbar.php';
         <?php if ($iroCurrentUser !== null && count($recommendedComics) > 0): ?>
           <section class="row-carousel" data-carousel="row" aria-label="Rekomendasi untukmu">
             <div class="section-head">
-              <h2 class="section-title">Recommended for You</h2>
+              <h2 class="section-title">Rekomendasi Untukmu</h2>
               <div class="section-actions">
                 <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
                 <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
@@ -162,7 +159,7 @@ require __DIR__ . '/includes/navbar.php';
 
         <section class="row-carousel" data-carousel="row" aria-label="Komik populer terbaru">
           <div class="section-head">
-            <h2 class="section-title">Most Recent Popular</h2>
+            <h2 class="section-title">Populer Pekan Ini</h2>
             <div class="section-actions">
               <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
               <button type="button" class="carousel-arrow" data-carousel-next aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
@@ -208,7 +205,7 @@ require __DIR__ . '/includes/navbar.php';
 
         <section aria-label="Pembaruan terbaru">
           <div class="section-head">
-            <h2 class="section-title">Latest Updates</h2>
+            <h2 class="section-title">Pembaruan Terbaru</h2>
           </div>
           <?php if (count($latestResult['items']) > 0): ?>
             <div class="latest-grid">
@@ -231,7 +228,7 @@ require __DIR__ . '/includes/navbar.php';
       <aside class="home-sidebar" aria-label="Sidebar kanan">
         <section class="panel" aria-label="Seri tamat">
           <div class="section-head">
-            <h2 class="section-title">Complete Series</h2>
+            <h2 class="section-title">Seri Tamat</h2>
           </div>
           <?php if (count($completeSeries) > 0): ?>
             <div class="compact-list">
@@ -247,7 +244,7 @@ require __DIR__ . '/includes/navbar.php';
                     <div class="comic-meta">
                       <?php echo e(iro_type_label((string) $cs['type'])); ?>
                       &middot; <?php echo (int) ($cs['chapter_count'] ?? 0); ?> bab
-                      <?php if ($csRating > 0): ?> &middot; &#9733; <?php echo number_format($csRating, 1); ?><?php endif; ?>
+                      <?php if ($csRating > 0): ?> &middot; <?php echo iro_icon('star', 'ico-sm'); ?> <?php echo number_format($csRating, 1); ?><?php endif; ?>
                     </div>
                   </div>
                 </a>
@@ -258,9 +255,11 @@ require __DIR__ . '/includes/navbar.php';
           <?php endif; ?>
         </section>
 
+        <?php require __DIR__ . '/includes/share_bar.php'; ?>
+
         <section class="panel" aria-label="Jelajah berdasarkan genre">
           <div class="section-head">
-            <h2 class="section-title">Browse by Genre</h2>
+            <h2 class="section-title">Jelajah Genre</h2>
           </div>
           <?php if (count($genreCatalog) > 0): ?>
             <div class="chip-row">

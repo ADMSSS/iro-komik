@@ -25,7 +25,7 @@ $iroThemePresets = array(
         <img class="brand-logo brand-logo-light" src="<?php echo e(asset_url('assets/img/logo-light.png')); ?>" alt="Iro Komik" style="height:26px;width:auto;" width="108" height="26" decoding="async">
         <h2 class="modal-title sr-only" id="authModalTitle">Akun Iro Komik</h2>
       </div>
-      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup">&times;</button>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup"><?php echo iro_icon('close', 'ico-md'); ?></button>
     </div>
     <div class="notif-tabs" style="margin-bottom:14px;">
       <button type="button" class="notif-tab is-active" data-auth-tab="login">Masuk</button>
@@ -76,7 +76,7 @@ $iroThemePresets = array(
   <div class="modal-dialog is-wide">
     <div class="modal-head">
       <h2 class="modal-title" id="themeModalTitle">Tema Tampilan</h2>
-      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup">&times;</button>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup"><?php echo iro_icon('close', 'ico-md'); ?></button>
     </div>
     <div class="tab-pills" role="group" aria-label="Mode warna">
       <button type="button" class="tab-pill is-active" data-theme-mode="dark" aria-pressed="true">Gelap (Dark)</button>
@@ -101,7 +101,7 @@ $iroThemePresets = array(
   <div class="modal-dialog">
     <div class="modal-head">
       <h2 class="modal-title" id="reportModalTitle">Laporkan Masalah</h2>
-      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup">&times;</button>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup"><?php echo iro_icon('close', 'ico-md'); ?></button>
     </div>
     <form id="reportForm">
       <input type="hidden" name="comic_id" value="">
@@ -131,7 +131,7 @@ $iroThemePresets = array(
   <div class="modal-dialog is-wide">
     <div class="modal-head">
       <h2 class="modal-title" id="queuePickerTitle">Pilih Chapter Untuk Antrean</h2>
-      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup">&times;</button>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Tutup"><?php echo iro_icon('close', 'ico-md'); ?></button>
     </div>
     <div class="muted" style="font-size:0.86rem;margin-bottom:6px;" data-queue-title></div>
     <div class="queue-toolbar">

@@ -4,7 +4,7 @@
   function app() { return window.IroApp; }
 
   function renderSpoilers(text) {
-    return app().esc(text).replace(/\|\|([\s\S]+?)\|\|/g, '<span class="spoiler" role="button" tabindex="0" title="Klik untuk melihat spoiler">$1</span>');
+    return app().esc(text).replace(/\|\|([\s\S]+?)\|\|/g, '<span class="spoiler" role="button" tabindex="0" aria-expanded="false" title="Klik untuk melihat spoiler">$1</span>');
   }
 
   function folderLabel(folder) {
@@ -16,15 +16,22 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.spoiler').forEach(function (sp) {
+      if (!sp.hasAttribute('aria-expanded')) sp.setAttribute('aria-expanded', sp.classList.contains('is-revealed') ? 'true' : 'false');
+    });
     // Global spoiler toggle (Comic Detail, Community, Reader)
     document.addEventListener('click', function (ev) {
       var sp = ev.target.closest('.spoiler');
-      if (sp) sp.classList.toggle('is-revealed');
+      if (sp) {
+        var open = sp.classList.toggle('is-revealed');
+        sp.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
     });
     document.addEventListener('keydown', function (ev) {
       if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('spoiler')) {
         ev.preventDefault();
-        ev.target.classList.toggle('is-revealed');
+        var open = ev.target.classList.toggle('is-revealed');
+        ev.target.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
     });
 
@@ -33,7 +40,7 @@
     var comicId = Number(root.getAttribute('data-comic-id') || 0);
     var loaded = { chapters: true, reviews: false, comments: false };
     var chState = { q: '', order: 'desc', page: 1 };
-    var revState = { filter: 'all', sort: 'helpful', page: 1 };
+    var revState = { filter: 'all', sort: 'newest', page: 1 };
 
     var starGroup = root.querySelector('.star-rating');
     function clearStarPreview() {
@@ -85,13 +92,15 @@
           list.innerHTML = '<div class="muted" style="padding:14px;">Chapter tidak ditemukan.</div>';
           return;
         }
+        var icoChk = '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
         list.innerHTML = items.map(function (ch) {
           return '<div class="chapter-item' + (ch.is_read ? ' is-read' : '') + '">' +
             '<span style="display:flex;align-items:center;gap:10px;min-width:0;">' +
             '<input type="checkbox" class="chapter-check" value="' + app().esc(ch.id) + '">' +
+            '<span class="ch-dot" aria-hidden="true"></span>' +
             '<a href="' + app().esc(app().url('read.php?chapter_id=' + ch.id)) + '"><strong>Ch. ' + app().esc(ch.chapter_label) + '</strong>' +
             (ch.title ? ' <span class="muted">' + app().esc(ch.title) + '</span>' : '') + '</a></span>' +
-            '<span class="muted" style="font-size:0.78rem;white-space:nowrap;">' + (ch.is_read ? '✓ ' : '') + app().esc(ch.time_ago) + '</span></div>';
+            '<span class="muted" style="font-size:0.78rem;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">' + (ch.is_read ? icoChk : '') + app().esc(ch.time_ago) + '</span></div>';
         }).join('');
       });
     }
@@ -122,10 +131,8 @@
           return '<article class="review-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<a href="' + app().esc(app().url('user.php?u=' + encodeURIComponent(rv.username))) + '"><strong>' + app().esc(rv.display_name) + '</strong> <span class="muted">@' + app().esc(rv.username) + '</span></a>' +
             '<span class="badge badge-accent">' + app().esc(label) + ' · ' + app().esc(rv.score) + '/10</span></div>' +
-            '<p style="margin:10px 0;">' + (rv.is_spoiler ? '<span class="spoiler" role="button" tabindex="0" title="Klik untuk melihat spoiler">' + app().esc(rv.body) + '</span>' : renderSpoilers(rv.body)) + '</p>' +
-            '<div style="display:flex;gap:8px;font-size:0.8rem;"><span class="muted">Membantu?</span>' +
-            '<button type="button" class="btn btn-sm" data-vote-review="' + rv.id + '" data-helpful="1">Ya (' + rv.helpful_yes + ')</button>' +
-            '<button type="button" class="btn btn-sm" data-vote-review="' + rv.id + '" data-helpful="0">Tidak (' + rv.helpful_no + ')</button></div></article>';
+            '<p style="margin:10px 0;">' + (rv.is_spoiler ? '<span class="spoiler" role="button" tabindex="0" aria-expanded="false" title="Klik untuk melihat spoiler">' + app().esc(rv.body) + '</span>' : renderSpoilers(rv.body)) + '</p>' +
+            '</article>';
         }).join('') || '<div class="muted" style="padding:14px;">Belum ada ulasan.</div>';
         wrap.innerHTML = html;
       });
@@ -136,15 +143,15 @@
       var rawBody = String(c.body || '');
       var hasInlineSpoiler = /\|\|[\s\S]+?\|\|/.test(rawBody);
       var bodyHtml = (c.has_spoiler && !hasInlineSpoiler)
-        ? '<span class="spoiler" role="button" tabindex="0" title="Klik untuk melihat spoiler">' + app().esc(rawBody) + '</span>'
+        ? '<span class="spoiler" role="button" tabindex="0" aria-expanded="false" title="Klik untuk melihat spoiler">' + app().esc(rawBody) + '</span>'
         : renderSpoilers(rawBody);
       return '<article class="comment-card"><div style="display:flex;justify-content:space-between;gap:8px;">' +
         '<a href="' + app().esc(app().url('user.php?u=' + encodeURIComponent(c.username))) + '"><strong>' + app().esc(c.display_name) + '</strong></a>' +
         '<span class="muted" style="font-size:0.78rem;">' + app().esc(c.time_ago || '') + '</span></div>' +
         '<p style="margin:8px 0;">' + bodyHtml + '</p>' +
         '<div style="display:flex;gap:8px;">' +
-        '<button type="button" class="btn btn-sm" data-vote-comment="' + c.id + '" data-vote="1">▲ ' + c.likes_count + '</button>' +
-        '<button type="button" class="btn btn-sm" data-vote-comment="' + c.id + '" data-vote="-1">▼ ' + c.dislikes_count + '</button></div>' +
+        '<button type="button" class="btn btn-sm" data-vote-comment="' + c.id + '" data-vote="1" aria-label="Dukung naik"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg> ' + c.likes_count + '</button>' +
+        '<button type="button" class="btn btn-sm" data-vote-comment="' + c.id + '" data-vote="-1" aria-label="Dukung turun"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg> ' + c.dislikes_count + '</button></div>' +
         (replies ? '<div class="comment-replies">' + replies + '</div>' : '') + '</article>';
     }
 
@@ -202,7 +209,17 @@
         app().apiFetch('api/library.php', { method: 'POST', body: { action: 'toggle_notify', comic_id: comicId } }).then(function (r) {
           if (!r.ok || !r.data) return;
           var btn = root.querySelector('[data-toggle-notify]');
-          if (btn) btn.classList.toggle('btn-primary', r.data.notify_enabled);
+          if (btn) {
+            btn.classList.toggle('btn-primary', r.data.notify_enabled);
+            btn.setAttribute('aria-pressed', r.data.notify_enabled ? 'true' : 'false');
+            var bell = btn.querySelector('.bell-ico');
+            if (bell) {
+              bell.classList.remove('is-ringing');
+              void bell.getBoundingClientRect();
+              bell.classList.add('is-ringing');
+              setTimeout(function () { bell.classList.remove('is-ringing'); }, 900);
+            }
+          }
           app().toast(r.data.notify_enabled ? 'Notifikasi bab diaktifkan.' : 'Notifikasi bab dimatikan.');
         });
         return;
@@ -237,23 +254,6 @@
         loadReviews(revState.filter, revState.sort, revState.page);
         return;
       }
-      var revSort = ev.target.closest('[data-review-sort]');
-      if (revSort) {
-        revState.sort = revSort.getAttribute('data-review-sort') || 'helpful';
-        revState.page = 1;
-        root.querySelectorAll('[data-review-sort]').forEach(function (btn) {
-          btn.classList.toggle('is-active', btn === revSort);
-        });
-        loadReviews(revState.filter, revState.sort, revState.page);
-        return;
-      }
-      var vRev = ev.target.closest('[data-vote-review]');
-      if (vRev) {
-        app().apiFetch('api/comic_tabs.php', {
-          method: 'POST', body: { action: 'vote_review', review_id: Number(vRev.getAttribute('data-vote-review')), is_helpful: vRev.getAttribute('data-helpful') === '1' }
-        }).then(function (r) { if (r.ok) loadReviews(revState.filter, revState.sort, revState.page); });
-        return;
-      }
       var vCom = ev.target.closest('[data-vote-comment]');
       if (vCom) {
         app().apiFetch('api/comic_tabs.php', {
@@ -267,13 +267,6 @@
         chOrder.textContent = chState.order === 'desc' ? 'Terbaru' : 'Terlama';
         loadChapters();
         return;
-      }
-      var jump = ev.target.closest('[data-quick-tab]');
-      if (jump) {
-        var tgt = jump.getAttribute('data-quick-tab');
-        switchTab(tgt);
-        var panel = document.getElementById('tab' + tgt.charAt(0).toUpperCase() + tgt.slice(1));
-        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
 

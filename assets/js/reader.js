@@ -101,12 +101,14 @@
     var scrollTopBtn = document.getElementById('readerScrollTopBtn');
     var scrollBottomBtn = document.getElementById('readerScrollBottomBtn');
 
+    var stage = canvas.closest('.reader-stage') || canvas;
     var settings = loadSettings();
     var currentPage = 0;
     var preloadedSet = {};
     var autoRaf = null;
     var autoLastTs = 0;
     var markedComplete = false;
+    var manualHidden = false;
     var lastScrollY = window.scrollY || 0;
 
     function saveProgress(pageNum, completed) {
@@ -133,8 +135,20 @@
     }
 
     function setControlsVisible(visible) {
-      if (dock) dock.classList.toggle('is-hidden', !visible);
-      if (pager) pager.classList.toggle('is-hidden', !visible);
+      if (dock) {
+        if (!visible && document.activeElement && dock.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+        dock.classList.toggle('is-hidden', !visible);
+        dock.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      }
+      if (pager) {
+        if (!visible && document.activeElement && pager.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+        pager.classList.toggle('is-hidden', !visible);
+        pager.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      }
     }
 
     function stopAutoScroll() {
@@ -211,6 +225,7 @@
         chaptersBtn.classList.add('is-active');
         chaptersBtn.setAttribute('aria-expanded', 'true');
       }
+      manualHidden = false;
       setControlsVisible(true);
       if (chapterSearch) {
         chapterSearch.value = '';
@@ -241,7 +256,10 @@
         settingsBtn.classList.toggle('is-active', willOpen);
         settingsBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       }
-      if (willOpen) setControlsVisible(true);
+      if (willOpen) {
+        manualHidden = false;
+        setControlsVisible(true);
+      }
     }
 
     function filterChapters(query) {
@@ -262,7 +280,7 @@
       pageWraps.forEach(function (wrap, idx) {
         wrap.classList.toggle('is-current', idx === currentPage);
       });
-      if (pageIndicator) pageIndicator.textContent = 'Page ' + (currentPage + 1) + ' / ' + pageWraps.length;
+      if (pageIndicator) pageIndicator.textContent = 'Hal. ' + (currentPage + 1) + ' / ' + pageWraps.length;
       if (prevPageBtn) prevPageBtn.disabled = currentPage <= 0;
       if (nextPageBtn) nextPageBtn.disabled = currentPage >= pageWraps.length - 1;
       preloadAhead(currentPage);
@@ -325,7 +343,7 @@
       } else {
         preloadAhead(0);
       }
-      if (!settings.hideOnScroll) setControlsVisible(true);
+      if (!settings.hideOnScroll && !manualHidden) setControlsVisible(true);
 
       saveSettings(settings);
     }
@@ -414,20 +432,40 @@
     if (pageGapRange) pageGapRange.addEventListener('input', function () { settings.gap = Number(pageGapRange.value); applyAllSettings(); });
     if (autoSpeedRange) autoSpeedRange.addEventListener('input', function () { settings.autoSpeed = Number(autoSpeedRange.value); applyAllSettings(); });
 
-    if (prefHide) prefHide.addEventListener('change', function () { settings.hideOnScroll = prefHide.checked; applyAllSettings(); });
+    if (prefHide) {
+      prefHide.addEventListener('change', function () {
+        settings.hideOnScroll = prefHide.checked;
+        if (!settings.hideOnScroll) manualHidden = false;
+        applyAllSettings();
+      });
+    }
     if (prefNums) prefNums.addEventListener('change', function () { settings.showPageNumbers = prefNums.checked; applyAllSettings(); });
     if (prefPreload) prefPreload.addEventListener('change', function () { settings.preloadNext = prefPreload.checked; applyAllSettings(); });
 
-    // Canvas click: paged left/right navigation OR toggle dock visibility in scroll mode
-    canvas.addEventListener('click', function (ev) {
+    // Stage click: paged left/right edges flip page, middle or scroll-mode click toggles controls
+    stage.addEventListener('click', function (ev) {
       if (isAnyPanelOpen()) return;
+      if (ev.target.closest('a, button, input, select, textarea, label')) return;
+      var sel = window.getSelection ? String(window.getSelection()) : '';
+      if (sel.trim() !== '') return;
+
       if (settings.mode === 'paged') {
-        var rect = canvas.getBoundingClientRect();
+        var rect = stage.getBoundingClientRect();
         var x = ev.clientX - rect.left;
-        if (x < rect.width * 0.35) showPage(currentPage - 1, true);
-        else showPage(currentPage + 1, true);
-      } else if (dock) {
-        setControlsVisible(dock.classList.contains('is-hidden'));
+        if (x < rect.width * 0.25) {
+          showPage(currentPage - 1, true);
+          return;
+        }
+        if (x > rect.width * 0.75) {
+          showPage(currentPage + 1, true);
+          return;
+        }
+      }
+
+      if (dock) {
+        var willShow = dock.classList.contains('is-hidden');
+        manualHidden = !willShow;
+        setControlsVisible(willShow);
       }
     });
 
@@ -456,7 +494,7 @@
       var y = window.scrollY || 0;
       var delta = y - lastScrollY;
 
-      if (settings.hideOnScroll && !isAnyPanelOpen()) {
+      if (settings.hideOnScroll && !manualHidden && !isAnyPanelOpen()) {
         if (y > 120 && delta > 10) setControlsVisible(false);
         else if (delta < -8 || y <= 80) setControlsVisible(true);
       }

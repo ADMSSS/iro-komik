@@ -109,7 +109,7 @@ if ($detailId > 0) {
       <div class="panel" style="margin-top:18px;">
         <div style="display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap;">
           <div>
-            <a class="section-link" href="<?php echo e(base_url('collections.php')); ?>">&larr; Semua Koleksi</a>
+            <a class="section-link" href="<?php echo e(base_url('collections.php')); ?>"><?php echo iro_icon('arrow_left', 'ico-sm'); ?> Semua Koleksi</a>
             <h1 style="margin:6px 0 6px;font-size:1.6rem;"><?php echo e((string) $detail['title']); ?></h1>
             <div class="muted" style="font-size:0.86rem;">
               Oleh <?php echo iro_render_author_link((string) $detail['owner_username'], (string) $detail['owner_display_name']); ?>
@@ -123,12 +123,12 @@ if ($detailId > 0) {
                 <input type="hidden" name="_csrf" value="<?php echo e($iroCsrfToken); ?>">
                 <input type="hidden" name="action" value="toggle_like">
                 <button type="submit" class="btn btn-sm<?php echo !empty($detail['liked_by_viewer']) ? ' btn-primary' : ''; ?>">
-                  &#9829; <?php echo (int) $detail['likes_count']; ?>
+                  <?php echo iro_icon('heart', 'ico-sm'); ?> <?php echo (int) $detail['likes_count']; ?>
                 </button>
               </form>
             <?php else: ?>
               <button type="button" class="btn btn-sm" data-modal-open="authModal" data-auth-mode="login">
-                &#9829; <?php echo (int) $detail['likes_count']; ?>
+                <?php echo iro_icon('heart', 'ico-sm'); ?> <?php echo (int) $detail['likes_count']; ?>
               </button>
             <?php endif; ?>
           </div>
@@ -344,7 +344,7 @@ require __DIR__ . '/includes/navbar.php';
             <?php endif; ?>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.8rem;" class="muted">
               <span>Oleh <?php echo iro_render_author_link((string) $col['owner_username'], (string) $col['owner_display_name']); ?></span>
-              <span><?php echo (int) $col['item_count']; ?> komik &middot; &#9829; <?php echo (int) $col['likes_count']; ?></span>
+              <span style="display:inline-flex;align-items:center;gap:4px;"><?php echo (int) $col['item_count']; ?> komik &middot; <?php echo iro_icon('heart', 'ico-sm'); ?> <?php echo (int) $col['likes_count']; ?></span>
             </div>
           </article>
         <?php endforeach; ?>

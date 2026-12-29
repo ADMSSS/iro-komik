@@ -936,9 +936,9 @@ function test_frontend_assets_budget_and_tokens(): void
     foreach ($presets as $preset) {
         assert_contains('data-theme="' . $preset . '"', $themesCss, 'Missing theme preset: ' . $preset);
     }
-    $tokens = array('#13171b', '#181d22', '#1e252c', '#2a333d', '#edf2f7', '#94a3b8', '#5ce1e6');
+    $tokens = array('#111114', '#17171c', '#1d1d24', '#2a2a34', '#f3f3f6', '#a1a1af', '#ff5c77', '#d41e41');
     foreach ($tokens as $hex) {
-        assert_contains($hex, strtolower($themesCss), 'Missing FigCraft token: ' . $hex);
+        assert_contains($hex, strtolower($themesCss), 'Missing Canon Main token: ' . $hex);
     }
 
     $mobileNavJs = (string) file_get_contents($root . '/assets/js/mobile-nav.js');

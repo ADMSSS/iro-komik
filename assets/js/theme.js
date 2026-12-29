@@ -25,7 +25,7 @@
     root.setAttribute('data-mode', m);
     root.setAttribute('data-theme', p);
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', m === 'light' ? '#f8fafc' : '#13171b');
+    if (tc) tc.setAttribute('content', m === 'light' ? '#fbfaf8' : '#111114');
     safeSet(MODE_KEY, m);
     safeSet(PRESET_KEY, p);
     syncControls(m, p);
@@ -43,7 +43,7 @@
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     document.querySelectorAll('[data-theme-label]').forEach(function (el) {
-      el.textContent = mode === 'light' ? 'Light' : 'Dark';
+      el.textContent = mode === 'light' ? 'Terang' : 'Gelap';
     });
   }
 

@@ -20,8 +20,8 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
         <a class="dropdown-item" href="<?php echo e(base_url('collections.php')); ?>" role="menuitem">Koleksi</a>
         <a class="dropdown-item" href="<?php echo e(base_url('browse.php')); ?>" role="menuitem">Daftar Komik</a>
         <button type="button" class="dropdown-item" data-modal-open="themeModal" role="menuitem">
-          <span>Tema (<span data-theme-label>Dark</span>)</span>
-          <span class="muted" aria-hidden="true">&#9680;</span>
+          <span>Tema (<span data-theme-label>Gelap</span>)</span>
+          <span class="muted"><?php echo iro_icon('contrast', 'ico'); ?></span>
         </button>
         <div class="dropdown-divider" role="separator"></div>
         <div class="dropdown-section-label" role="none">Informasi</div>
@@ -104,16 +104,16 @@ $unreadTotal = (int) ($iroUnreadCounts['total'] ?? 0);
             </div>
           </div>
           <div class="dropdown-divider" role="separator"></div>
-          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=profile')); ?>" role="menuitem">My Profile</a>
-          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=library')); ?>" role="menuitem">Followed Titles</a>
-          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=history')); ?>" role="menuitem">Read History</a>
-          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=collections')); ?>" role="menuitem">Collections</a>
+          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=profile')); ?>" role="menuitem">Profil Saya</a>
+          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=library')); ?>" role="menuitem">Komik Diikuti</a>
+          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=history')); ?>" role="menuitem">Riwayat Baca</a>
+          <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=collections')); ?>" role="menuitem">Koleksi</a>
           <a class="dropdown-item" href="<?php echo e(base_url('user.php?tab=notifications')); ?>" role="menuitem">
-            <span>Notifications</span>
+            <span>Notifikasi</span>
             <span class="badge badge-accent" data-notif-count><?php echo $unreadTotal > 0 ? (string) $unreadTotal : ''; ?></span>
           </a>
           <div class="dropdown-divider" role="separator"></div>
-          <button type="button" class="dropdown-item is-danger" data-action="logout" role="menuitem">Sign out</button>
+          <button type="button" class="dropdown-item is-danger" data-action="logout" role="menuitem">Keluar</button>
         </div>
       <?php endif; ?>
     </div>

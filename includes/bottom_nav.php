@@ -11,20 +11,20 @@ $mobileUnread = (int) ($iroUnreadCounts['total'] ?? 0);
       <path d="M3 11l9-8 9 8"></path>
       <path d="M5 10v10h14V10"></path>
     </svg>
-    <span>Home</span>
+    <span>Beranda</span>
   </a>
   <a class="bottom-nav-item<?php echo $activeNav === 'browse' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('browse.php')); ?>">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
       <circle cx="11" cy="11" r="7"></circle>
       <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
     </svg>
-    <span>Search</span>
+    <span>Cari</span>
   </a>
   <a class="bottom-nav-item<?php echo $activeNav === 'community' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('community.php')); ?>">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
     </svg>
-    <span>Community</span>
+    <span>Komunitas</span>
   </a>
   <a class="bottom-nav-item<?php echo $activeNav === 'profile' ? ' is-active' : ''; ?>" href="<?php echo e(base_url('user.php')); ?>">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -140,7 +140,7 @@ if ($postId > 0) {
               <input type="hidden" name="action" value="vote_post">
               <input type="hidden" name="post_id" value="<?php echo $postId; ?>">
               <input type="hidden" name="vote" value="<?php echo (int) $post['user_vote'] === 1 ? '0' : '1'; ?>">
-              <button type="submit" class="icon-btn<?php echo (int) $post['user_vote'] === 1 ? ' accent' : ''; ?>" aria-label="Dukung naik">&#9650;</button>
+              <button type="submit" class="icon-btn<?php echo (int) $post['user_vote'] === 1 ? ' accent' : ''; ?>" aria-label="Dukung naik"><?php echo iro_icon('arrow_up', 'ico-md'); ?></button>
             </form>
             <span><?php echo (int) $post['upvotes_count']; ?></span>
             <form action="<?php echo e(base_url('community.php?post=' . $postId)); ?>" method="post">
@@ -148,12 +148,12 @@ if ($postId > 0) {
               <input type="hidden" name="action" value="vote_post">
               <input type="hidden" name="post_id" value="<?php echo $postId; ?>">
               <input type="hidden" name="vote" value="<?php echo (int) $post['user_vote'] === -1 ? '0' : '-1'; ?>">
-              <button type="submit" class="icon-btn<?php echo (int) $post['user_vote'] === -1 ? ' accent' : ''; ?>" aria-label="Dukung turun">&#9660;</button>
+              <button type="submit" class="icon-btn<?php echo (int) $post['user_vote'] === -1 ? ' accent' : ''; ?>" aria-label="Dukung turun"><?php echo iro_icon('arrow_down', 'ico-md'); ?></button>
             </form>
           <?php else: ?>
-            <button type="button" class="icon-btn" data-modal-open="authModal" data-auth-mode="login" aria-label="Masuk untuk vote">&#9650;</button>
+            <button type="button" class="icon-btn" data-modal-open="authModal" data-auth-mode="login" aria-label="Masuk untuk vote"><?php echo iro_icon('arrow_up', 'ico-md'); ?></button>
             <span><?php echo (int) $post['upvotes_count']; ?></span>
-            <button type="button" class="icon-btn" data-modal-open="authModal" data-auth-mode="login" aria-label="Masuk untuk vote">&#9660;</button>
+            <button type="button" class="icon-btn" data-modal-open="authModal" data-auth-mode="login" aria-label="Masuk untuk vote"><?php echo iro_icon('arrow_down', 'ico-md'); ?></button>
           <?php endif; ?>
         </div>
 
@@ -176,7 +176,7 @@ if ($postId > 0) {
               <img src="<?php echo e(iro_cover_src((string) $cp['cover_path'])); ?>" alt="Sampul <?php echo e((string) $cp['title']); ?>" width="48" height="68" loading="lazy" decoding="async">
               <div class="compact-info">
                 <div class="compact-title"><?php echo e((string) $cp['title']); ?></div>
-                <div class="comic-meta"><?php echo e(iro_type_label((string) $cp['type'])); ?> &middot; &#9733; <?php echo number_format((float) $cp['avg_rating'], 1); ?></div>
+                <div class="comic-meta"><?php echo e(iro_type_label((string) $cp['type'])); ?> &middot; <?php echo iro_icon('star', 'ico-sm'); ?> <?php echo number_format((float) $cp['avg_rating'], 1); ?></div>
               </div>
             </a>
           <?php endif; ?>
@@ -412,11 +412,11 @@ require __DIR__ . '/includes/navbar.php';
                   <input type="hidden" name="action" value="vote_post">
                   <input type="hidden" name="post_id" value="<?php echo (int) $p['id']; ?>">
                   <input type="hidden" name="vote" value="<?php echo (int) $p['user_vote'] === 1 ? '0' : '1'; ?>">
-                  <button type="submit" class="icon-btn<?php echo (int) $p['user_vote'] === 1 ? ' accent' : ''; ?>" aria-label="Dukung naik">&#9650;</button>
+                  <button type="submit" class="icon-btn<?php echo (int) $p['user_vote'] === 1 ? ' accent' : ''; ?>" aria-label="Dukung naik"><?php echo iro_icon('arrow_up', 'ico-md'); ?></button>
                 </form>
                 <span><?php echo (int) $p['upvotes_count']; ?></span>
               <?php else: ?>
-                <button type="button" class="icon-btn" data-modal-open="authModal" data-auth-mode="login" aria-label="Masuk untuk vote">&#9650;</button>
+                <button type="button" class="icon-btn" data-modal-open="authModal" data-auth-mode="login" aria-label="Masuk untuk vote"><?php echo iro_icon('arrow_up', 'ico-md'); ?></button>
                 <span><?php echo (int) $p['upvotes_count']; ?></span>
               <?php endif; ?>
             </div>

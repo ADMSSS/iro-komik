@@ -526,8 +526,8 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('data-carousel="row"', $home['body']);
         assert_contains('ad-banner-top', $home['body']);
         assert_contains('ad-banner-bottom', $home['body']);
-        assert_contains('Complete Series', $home['body']);
-        assert_contains('Browse by Genre', $home['body']);
+        assert_contains('Seri Tamat', $home['body']);
+        assert_contains('Jelajah Genre', $home['body']);
         assert_contains('Info Darurat Smoke Test', $home['body']);
         assert_false(strpos($home['body'], 'class="share-count"') !== false, 'Home share bar must not display share count');
         foreach (array('fb', 'x', 'messenger', 'reddit', 'wa', 'tg', 'copy') as $net) {
@@ -559,10 +559,13 @@ function test_public_pages_http_smoke_and_html_validity(): void
         assert_contains('aria-selected="true"', $detail['body']);
         assert_contains('aria-controls="tabChapters"', $detail['body']);
         assert_contains('data-review-filter="recommended"', $detail['body']);
-        assert_contains('data-review-sort="newest"', $detail['body']);
+        assert_false(strpos($detail['body'], 'data-review-sort') !== false, 'Review sort pills must be removed');
+        assert_false(strpos($detail['body'], 'mobile-quick-tabs') !== false, 'Mobile quick tabs must be removed');
+        assert_contains('data-toggle-notify', $detail['body']);
+        assert_contains('bell-ico', $detail['body'], 'Notify control must use the bell icon');
         assert_contains('id="collectionDropdown" style="width:270px;padding:10px;" role="region"', $detail['body']);
         assert_contains('Komik Serupa', $detail['body']);
-        assert_contains('My Note', $detail['body']);
+        assert_contains('Catatan Pribadi', $detail['body']);
         assert_false(stripos($detail['body'], 'Sepuh') !== false, 'Comic Detail must not include Sepuh stat');
         assert_contains('class="share-count"', $detail['body'], 'Comic detail share bar must display share count');
         foreach (array('fb', 'x', 'messenger', 'reddit', 'wa', 'tg', 'copy') as $net) {
@@ -701,8 +704,8 @@ function test_public_pages_http_smoke_and_html_validity(): void
         smoke_assert_valid_html_shell($authHome['body'], 'index.php (auth)');
         assert_contains('id="avatarDropdown"', $authHome['body']);
         assert_contains('id="notifPopup"', $authHome['body']);
-        assert_contains('New Chapters from Followed Comics', $authHome['body']);
-        assert_contains('Recommended for You', $authHome['body']);
+        assert_contains('Bab Baru dari Komik Diikuti', $authHome['body']);
+        assert_contains('Rekomendasi Untukmu', $authHome['body']);
 
         $authDetail = smoke_http_get($base . '/comic.php?slug=' . rawurlencode($fixtures['primary_slug']), $authCookie);
         assert_same(200, $authDetail['status'], 'Auth comic.php should return 200');

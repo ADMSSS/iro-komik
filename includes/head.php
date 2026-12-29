@@ -21,7 +21,7 @@ if ($configJson === false) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#13171b">
+  <meta name="theme-color" content="#111114">
   <title><?php echo e($pageTitle); ?></title>
   <meta name="description" content="<?php echo e($pageDescription); ?>">
   <meta property="og:site_name" content="Iro Komik">
@@ -39,7 +39,7 @@ if ($configJson === false) {
         document.documentElement.setAttribute('data-mode', mode);
         document.documentElement.setAttribute('data-theme', preset);
         var tc = document.querySelector('meta[name="theme-color"]');
-        if (tc) tc.setAttribute('content', mode === 'light' ? '#f8fafc' : '#13171b');
+        if (tc) tc.setAttribute('content', mode === 'light' ? '#fbfaf8' : '#111114');
       } catch (e) {}
     })();
     window.IRO_CONFIG = <?php echo $configJson; ?>;

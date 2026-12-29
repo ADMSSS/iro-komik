@@ -23,14 +23,14 @@ function iro_render_comic_card(array $comic, array $opts = array()): string
         $chNum = format_chapter_number((float) ($latestCh['chapter_number'] ?? 0));
         $metaText = 'Ch. ' . $chNum;
         if (!empty($latestCh['published_at'])) {
-            $metaText .= ' · ' . time_ago_id((string) $latestCh['published_at']);
+            $metaText .= ' · ' . iro_time_ago_short((string) $latestCh['published_at']);
         }
     } elseif (isset($comic['latest_chapter_id']) && (int) $comic['latest_chapter_id'] > 0) {
         $readUrl = base_url('read.php?chapter_id=' . (int) $comic['latest_chapter_id']);
         $chNum = format_chapter_number((float) ($comic['latest_chapter_number'] ?? 0));
         $metaText = 'Ch. ' . $chNum;
         if (!empty($comic['latest_published_at'])) {
-            $metaText .= ' · ' . time_ago_id((string) $comic['latest_published_at']);
+            $metaText .= ' · ' . iro_time_ago_short((string) $comic['latest_published_at']);
         }
     } elseif (isset($comic['chapter_count']) && (int) $comic['chapter_count'] > 0) {
         $metaText = (int) $comic['chapter_count'] . ' bab';
@@ -40,6 +40,8 @@ function iro_render_comic_card(array $comic, array $opts = array()): string
 
     if (isset($opts['subtitle']) && (string) $opts['subtitle'] !== '') {
         $metaText = (string) $opts['subtitle'];
+    } else {
+        $metaText = iro_type_label($type) . ' · ' . $metaText;
     }
     if (isset($opts['read_url']) && (string) $opts['read_url'] !== '') {
         $readUrl = (string) $opts['read_url'];
@@ -57,12 +59,9 @@ function iro_render_comic_card(array $comic, array $opts = array()): string
         . ' data-comic-url="' . e($comicUrl) . '"'
         . ' data-comic-title="' . e($title) . '">';
     $html .= '<div class="comic-cover">';
-    $html .= '<div class="cover-top">';
-    $html .= '<span class="cover-tag">' . e(iro_type_label($type)) . '</span>';
     if ($rating > 0) {
-        $html .= '<span class="cover-score">&#9733; ' . number_format($rating, 1) . '</span>';
+        $html .= '<div class="cover-top"><span class="cover-score">' . iro_icon('star', 'ico-sm') . ' ' . number_format($rating, 1) . '</span></div>';
     }
-    $html .= '</div>';
     $html .= '<a href="' . e($comicUrl) . '" class="comic-cover-link">';
     $html .= '<img src="' . e($coverPath) . '" alt="Sampul ' . e($title) . '" width="200" height="300" loading="lazy" decoding="async">';
     $html .= '</a>';

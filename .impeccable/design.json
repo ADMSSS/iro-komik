@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T03:45:00+07:00",
+  "title": "Design System: Iro Komik",
+  "extensions": {
+    "colorMeta": {
+      "crimson-solid": {
+        "role": "primary",
+        "displayName": "Merah-Koral Solid",
+        "canonical": "#d41e41",
+        "tonalRamp": ["#3a0812", "#610d1e", "#8a132a", "#b01836", "#d41e41", "#e84866", "#f78fa2", "#fde5ea"]
+      },
+      "crimson-bright": {
+        "role": "primary",
+        "displayName": "Merah-Koral Teks",
+        "canonical": "#ff5c77",
+        "tonalRamp": ["#3d0c15", "#691524", "#992035", "#cc2d48", "#ff5c77", "#ff8499", "#ffb3c0", "#ffe5ea"]
+      },
+      "crimson-light": {
+        "role": "primary",
+        "displayName": "Merah-Koral Terang",
+        "canonical": "#c9183c",
+        "tonalRamp": ["#360610", "#5e0b1c", "#861028", "#a81231", "#c9183c", "#e34968", "#f492a6", "#fce5ea"]
+      },
+      "carbon-bg": {
+        "role": "neutral",
+        "displayName": "Arang Dasar",
+        "canonical": "#111114",
+        "tonalRamp": ["#0a0a0c", "#111114", "#17171c", "#1d1d24", "#26262f", "#4c4c5c", "#a1a1af", "#f3f3f6"]
+      },
+      "paper-bg": {
+        "role": "neutral",
+        "displayName": "Kertas Hangat",
+        "canonical": "#f4f3f0",
+        "tonalRamp": ["#141417", "#323138", "#565561", "#85838f", "#b6b3ab", "#d8d5ce", "#f4f3f0", "#ffffff"]
+      },
+      "rating-gold-dark": {
+        "role": "semantic",
+        "displayName": "Emas Peringkat",
+        "canonical": "#f5b942",
+        "tonalRamp": ["#3b2705", "#63420a", "#8f6010", "#bd8019", "#f5b942", "#f8cb6e", "#fbe0a4", "#fef5df"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Judul komik pada halaman Detail dan tajuk hero." },
+      "section": { "displayName": "Section Heading", "purpose": "Kepala rak Beranda, Daftar Komik, dan sidebar." },
+      "card-title": { "displayName": "Card Title", "purpose": "Judul satu baris pada kartu komik dan baris daftar." },
+      "body": { "displayName": "Body", "purpose": "Sinopsis, ulasan, komentar, dan teks halaman informasi (maks 68ch)." },
+      "meta": { "displayName": "Meta & Tabular", "purpose": "Nomor bab, waktu rilis, rating, dan peringkat dengan angka tabular." }
+    },
+    "shadows": [
+      { "name": "shadow-sm", "value": "0 2px 6px rgba(0, 0, 0, 0.28)", "purpose": "Lencana nomor halaman di Reader." },
+      { "name": "shadow-md", "value": "0 10px 24px rgba(0, 0, 0, 0.38)", "purpose": "Sampul Detail Komik, toast, dan pager Reader." },
+      { "name": "shadow-lg", "value": "0 18px 42px rgba(0, 0, 0, 0.50)", "purpose": "Dropdown, modal, panel Pengaturan Baca, Coverflow aktif, dan bottom nav." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Kurva pelambatan utama semua transisi." },
+      { "name": "dur-fast", "value": "120ms", "purpose": "Respons mikro: tombol, chip, rating bintang, hover baris." },
+      { "name": "dur-med", "value": "200ms", "purpose": "Perpindahan permukaan: dropdown, overlay sinopsis, panel dock." },
+      { "name": "dur-slow", "value": "280ms", "purpose": "Transisi besar: slide Coverflow dan bukaan modal." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "1024px" },
+      { "name": "mobile", "value": "768px" },
+      { "name": "compact-dock", "value": "520px" },
+      { "name": "small-phone", "value": "480px" },
+      { "name": "min-phone", "value": "380px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tombol aksi utama (Login, Mulai Bab 1, Terapkan, Simpan).",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Mulai Bab 1</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:8px;border:1px solid #d41e41;background:#d41e41;color:#ffffff;font:600 14px/1 'Figtree',system-ui,sans-serif;cursor:pointer;transition:background-color 120ms cubic-bezier(.22,1,.36,1),transform 120ms cubic-bezier(.22,1,.36,1)}.ds-btn-primary:hover{background:#e3274b;border-color:#e3274b}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid #ff5c77;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Tombol pendukung (Bookmark, Notif, Koleksi, Reset).",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Bookmark / Ikuti</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;border:1px solid #2a2a34;background:#1d1d24;color:#f3f3f6;font:600 14px/1 'Figtree',system-ui,sans-serif;cursor:pointer;transition:background-color 120ms cubic-bezier(.22,1,.36,1),border-color 120ms cubic-bezier(.22,1,.36,1)}.ds-btn-secondary:hover{background:#26262f;border-color:rgba(255,92,119,.36)}.ds-btn-secondary:focus-visible{outline:2px solid #ff5c77;outline-offset:2px}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Chip genre/filter aktif dengan tombol hapus satu klik.",
+      "html": "<button type=\"button\" class=\"ds-chip ds-chip-active\"><span>Genre: Comedy</span><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/></svg></button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #2a2a34;background:#1d1d24;color:#a1a1af;font:500 13px/1.2 'Figtree',system-ui,sans-serif;cursor:pointer;transition:border-color 120ms,color 120ms,background-color 120ms}.ds-chip-active,.ds-chip:hover{color:#ff5c77;border-color:rgba(255,92,119,.36);background:rgba(255,66,97,.14)}.ds-chip:focus-visible{outline:2px solid #ff5c77;outline-offset:2px}"
+    },
+    {
+      "name": "Detail Spec Bar",
+      "kind": "custom",
+      "refersTo": "spec-bar",
+      "description": "Bilah spesifikasi horizontal bergaris menggantikan 4 kartu statistik SaaS di Detail Komik.",
+      "html": "<div class=\"ds-spec-bar\"><div class=\"ds-spec-item\"><div class=\"ds-spec-val ds-spec-accent\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z\"/></svg>9.0</div><div class=\"ds-spec-lbl\">Rating</div></div><div class=\"ds-spec-item\"><div class=\"ds-spec-val\">2</div><div class=\"ds-spec-lbl\">Bookmark</div></div><div class=\"ds-spec-item\"><div class=\"ds-spec-val\">56</div><div class=\"ds-spec-lbl\">Dilihat</div></div><div class=\"ds-spec-item\"><div class=\"ds-spec-val\">#5</div><div class=\"ds-spec-lbl\">Peringkat</div></div></div>",
+      "css": ".ds-spec-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:14px 0;border-top:1px solid #2a2a34;border-bottom:1px solid #2a2a34;background:#111114;color:#f3f3f6}.ds-spec-item{padding:0 16px;border-right:1px solid rgba(244,244,248,.08)}.ds-spec-item:first-child{padding-left:0}.ds-spec-item:last-child{border-right:0}.ds-spec-val{display:inline-flex;align-items:center;gap:5px;font:700 21px/1.15 'Schibsted Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-spec-accent{color:#ff5c77}.ds-spec-lbl{margin-top:4px;font:500 12px/1.3 'Figtree',system-ui,sans-serif;color:#a1a1af}"
+    },
+    {
+      "name": "Chapter Row",
+      "kind": "custom",
+      "refersTo": "chapter-row",
+      "description": "Baris chapter dengan indikator titik biner (penuh belum dibaca, cincin kosong sudah dibaca).",
+      "html": "<div class=\"ds-ch-row\"><span class=\"ds-ch-left\"><span class=\"ds-ch-dot\"></span><strong>Ch. 6</strong> <span class=\"ds-ch-muted\">Gerbang Utara</span></span><span class=\"ds-ch-muted\">23 jam lalu</span></div>",
+      "css": ".ds-ch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:8px;background:#17171c;border:1px solid rgba(244,244,248,.08);color:#f3f3f6;font:500 14px/1.3 'Figtree',system-ui,sans-serif;cursor:pointer;transition:border-color 120ms,background-color 120ms}.ds-ch-row:hover{border-color:rgba(255,92,119,.36);background:#1d1d24}.ds-ch-left{display:inline-flex;align-items:center;gap:10px}.ds-ch-dot{width:8px;height:8px;border-radius:50%;background:#d41e41;flex-shrink:0}.ds-ch-muted{font-size:12.5px;color:#a1a1af;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "button-secondary",
+      "description": "Kolom pencarian katalog di navbar dan Daftar Komik.",
+      "html": "<input type=\"search\" class=\"ds-input\" placeholder=\"Cari komik\" aria-label=\"Cari komik\">",
+      "css": ".ds-input{width:260px;height:40px;padding:0 12px;border-radius:8px;border:1px solid #2a2a34;background:#1d1d24;color:#f3f3f6;caret-color:#ff5c77;font:400 14px/1 'Figtree',system-ui,sans-serif;transition:border-color 120ms,box-shadow 120ms}.ds-input::placeholder{color:#a1a1af}.ds-input:focus{outline:none;border-color:#ff5c77;box-shadow:0 0 0 3px rgba(255,66,97,.14)}"
+    },
+    {
+      "name": "Mobile Bottom Nav",
+      "kind": "nav",
+      "refersTo": "chip",
+      "description": "Kapsul navigasi 4 menu mobile dengan auto-collapse saat scroll.",
+      "html": "<nav class=\"ds-bnav\"><a class=\"ds-bnav-item ds-bnav-active\" href=\"#\">Beranda</a><a class=\"ds-bnav-item\" href=\"#\">Cari</a><a class=\"ds-bnav-item\" href=\"#\">Komunitas</a><a class=\"ds-bnav-item\" href=\"#\">Profil</a></nav>",
+      "css": ".ds-bnav{display:inline-flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:rgba(17,17,20,.90);border:1px solid rgba(244,244,248,.08);box-shadow:0 18px 42px rgba(0,0,0,.5)}.ds-bnav-item{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:44px;padding:0 12px;border-radius:999px;color:#a1a1af;text-decoration:none;font:600 12px/1 'Figtree',system-ui,sans-serif}.ds-bnav-active{background:rgba(255,66,97,.14);color:#ff5c77}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Katalog Baca Arang & Merah-Koral",
+    "overview": "Iro Komik menerapkan standar kategori situs baca komik modern yang disejajarkan dengan Comix, MangaDex, dan Shinigami pada tingkat kerapian visual dan kecepatan setara AniList dan Manga Plus. Permukaan gelap arang netral dan kertas hangat pada mode terang dibuat agar sampul komik dan panel bacaan tampil penuh warna tanpa gangguan krom antarmuka, sementara merah-koral dari logo resmi `iro komik` mengambil alih peran aksi utama dan status aktif.\n\nDesain ini menolak tegas kebiasaan AI-slop yang sebelumnya menempel pada antarmuka: palet biru-slate dingin dengan aksen sian neon, empat kotak kartu metrik SaaS pada halaman detail komik, kartu bersarang di dalam panel sidebar, teks ganda yang tembus di belakang gradien sorotan, label campur Inggris–Indonesia, serta karakter Unicode yang menggantikan ikon SVG.",
+    "keyCharacteristics": [
+      "Netral arang gelap (#111114) dan kertas hangat (#f4f3f0) agar warna karya komik tidak pernah tercemar bias biru dingin.",
+      "Aksen merek merah-koral terpisah secara kontrastik antara teks/ikon (#ff5c77) dan tombol solid (#d41e41 / #c9183c) untuk menjamin rasio WCAG AA minimal 4.5:1.",
+      "Tipografi self-hosted variable font Schibsted Grotesk (tajuk) dan Figtree (UI/isi) dalam Bahasa Indonesia yang konsisten.",
+      "Ikon SVG seragam (tebal garis 2px, bintang dan hati terisi rapi) tanpa glyph Unicode.",
+      "Elevasi tunggal: permukaan diam memakai batas 1px, permukaan melayang memakai bayangan berlapis halus."
+    ],
+    "rules": [
+      {
+        "name": "The Split-Crimson Contrast Rule",
+        "body": "Pada mode Gelap, jangan pernah memakai #ff5c77 sebagai latar tombol bertinta putih maupun #d41e41 sebagai warna teks kecil di atas kartu gelap; pisahkan --accent (teks/ikon) dan --accent-solid (isi tombol bertinta putih) agar setiap kombinasi tetap di atas 4.5:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Artwork-First Neutrality Rule",
+        "body": "Jangan beri sapuan gradien aksen atau cahaya neon pada latar belakang halaman; warna jenuh hanya hadir pada sampul komik, CTA utama, dan penanda status aktif.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Elevation Rule",
+        "body": "Deklarasikan elevasi sekali: panel diam memakai 1px solid var(--border) tanpa box-shadow, sedangkan permukaan melayang memakai var(--shadow-lg) dengan garis lembut var(--border-soft).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do gunakan warna arang netral (#111114 / #17171c / #1d1d24) dan kertas hangat (#f4f3f0 / #fbfaf8) sebagai dasar tema utama, serta merah-koral (#d41e41 solid, #ff5c77 teks gelap, #c9183c terang) untuk aksi dan fokus utama.",
+      "Do pakai helper iro_icon() (SVG seragam 1.8–2px) untuk seluruh ikon UI dan sertakan aria-hidden=\"true\" saat berdampingan dengan teks.",
+      "Do pertahankan semua kontrol interaktif minimal 44x44px pada <= 768px dan bebas scroll horizontal (0px overflow) dari lebar 320px.",
+      "Do jaga seluruh label halaman publik dalam Bahasa Indonesia natural (kecuali istilah universal Login, Chapter, Manga, Manhwa, Manhua) dan jaga gabungan CSS+JS gzip di bawah 51.200 byte."
+    ],
+    "donts": [
+      "Don't kembalikan palet biru-slate + aksen sian neon (#13171b + #5ce1e6), kotak kartu statistik SaaS di Detail Komik, atau garis strip warna di sisi kiri kotak/banner.",
+      "Don't pakai karakter Unicode (★, ↗, ◐, ✓, ▲, ▼, ×, ♥) sebagai pengganti ikon SVG.",
+      "Don't tumpuk kartu berbingkai di dalam panel sidebar (.compact-item harus tetap baris bergaris rambut) atau menggabungkan batas tebal dengan bayangan lebar secara bersamaan.",
+      "Don't tampilkan banner iklan di dalam #readerCanvas atau beri ruang kosong padding-bottom pada body di mobile di luar .site-footer."
+    ]
+  }
+}

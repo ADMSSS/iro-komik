@@ -126,7 +126,7 @@ require __DIR__ . '/includes/navbar.php';
           <div style="position:relative;">
             <button type="button" class="btn btn-block" data-dropdown-toggle="folderDropdown">
               <span data-folder-label><?php echo e($currentFolderLabel); ?></span>
-              <span aria-hidden="true">&#9662;</span>
+              <?php echo iro_icon('arrow_down', 'ico-sm'); ?>
             </button>
             <div class="dropdown-panel dropdown-left" id="folderDropdown" style="width:100%;" role="menu" aria-label="Pilih folder pustaka">
               <?php foreach ($folderLabels as $fKey => $fLbl): ?>
@@ -138,7 +138,7 @@ require __DIR__ . '/includes/navbar.php';
           </div>
 
           <div class="detail-actions-row">
-            <button type="button" class="btn btn-sm<?php echo !empty($userState['notify_enabled']) ? ' btn-primary' : ''; ?>" data-toggle-notify>Notif</button>
+            <button type="button" class="btn btn-sm btn-bell<?php echo !empty($userState['notify_enabled']) ? ' btn-primary' : ''; ?>" data-toggle-notify aria-label="Notifikasi bab baru" title="Notifikasi bab baru" aria-pressed="<?php echo !empty($userState['notify_enabled']) ? 'true' : 'false'; ?>"><?php echo iro_icon('bell', 'ico-md bell-ico'); ?></button>
             <div style="position:relative;">
               <button type="button" class="btn btn-sm btn-block" data-dropdown-toggle="collectionDropdown">Koleksi +</button>
               <div class="dropdown-panel dropdown-right" id="collectionDropdown" style="width:270px;padding:10px;" role="region" aria-label="Tambahkan ke koleksi">
@@ -163,7 +163,9 @@ require __DIR__ . '/includes/navbar.php';
       </div>
 
       <div>
-        <div class="chip-row" style="margin-bottom:8px;">
+        <h1 class="detail-title"><?php echo e((string) $comic['title']); ?></h1>
+
+        <div class="chip-row" style="margin-top:10px;">
           <span class="badge badge-accent"><?php echo e(iro_type_label((string) $comic['type'])); ?></span>
           <span class="badge"><?php echo e(iro_status_label((string) $comic['status'])); ?></span>
           <span class="badge <?php echo e($ratingClass); ?>"><?php echo e(iro_rating_label((string) $comic['content_rating'])); ?></span>
@@ -175,37 +177,35 @@ require __DIR__ . '/includes/navbar.php';
           <?php endif; ?>
         </div>
 
-        <h1 style="margin:0;font-size:1.75rem;line-height:1.25;"><?php echo e((string) $comic['title']); ?></h1>
-
-        <div class="stat-cards">
-          <div class="stat-card">
-            <div class="stat-value accent" data-avg-rating><?php echo $displayRating > 0 ? number_format($displayRating, 1) : '-'; ?></div>
+        <div class="detail-spec-bar" role="group" aria-label="Ringkasan statistik komik">
+          <div class="detail-spec-item">
+            <div class="stat-value gold"><?php echo iro_icon('star', 'ico-sm'); ?><span data-avg-rating><?php echo $displayRating > 0 ? number_format($displayRating, 1) : '-'; ?></span></div>
             <div class="stat-label">Rating</div>
           </div>
-          <div class="stat-card">
+          <div class="detail-spec-item">
             <div class="stat-value"><?php echo e(format_compact_number((int) $comic['followers_count'])); ?></div>
             <div class="stat-label">Bookmark</div>
           </div>
-          <div class="stat-card">
+          <div class="detail-spec-item">
             <div class="stat-value"><?php echo e(format_compact_number((int) $comic['views_count'])); ?></div>
-            <div class="stat-label">Views</div>
+            <div class="stat-label">Dilihat</div>
           </div>
-          <div class="stat-card">
+          <div class="detail-spec-item">
             <div class="stat-value">#<?php echo (int) ($comic['rank'] ?? 0); ?></div>
-            <div class="stat-label">Rank</div>
+            <div class="stat-label">Peringkat</div>
           </div>
         </div>
 
         <div class="detail-meta-list">
           <?php if (trim((string) $comic['author']) !== ''): ?>
-            <div><span class="muted">Author:</span> <strong><?php echo e((string) $comic['author']); ?></strong></div>
+            <div><span class="muted">Penulis:</span> <strong><?php echo e((string) $comic['author']); ?></strong></div>
           <?php endif; ?>
           <?php if (trim((string) $comic['artist']) !== ''): ?>
-            <div><span class="muted">Artist:</span> <strong><?php echo e((string) $comic['artist']); ?></strong></div>
+            <div><span class="muted">Ilustrator:</span> <strong><?php echo e((string) $comic['artist']); ?></strong></div>
           <?php endif; ?>
         </div>
 
-        <p style="margin:12px 0;color:var(--text);font-size:0.95rem;">
+        <p class="detail-synopsis">
           <?php echo trim((string) ($comic['synopsis'] ?? '')) !== '' ? nl2br(e((string) $comic['synopsis']), false) : 'Sinopsis belum tersedia untuk judul ini.'; ?>
         </p>
 
@@ -220,7 +220,7 @@ require __DIR__ . '/includes/navbar.php';
             <span class="muted" style="font-size:0.85rem;">Beri Rating:</span>
             <div class="star-rating" role="group" aria-label="Beri rating 1 sampai 5 bintang">
               <?php for ($s = 1; $s <= 5; $s++): ?>
-                <button type="button" class="star-btn<?php echo ($userState['user_rating'] !== null && (int) $userState['user_rating'] >= $s) ? ' is-active' : ''; ?>" data-rate-score="<?php echo $s; ?>" aria-label="<?php echo $s; ?> bintang">&#9733;</button>
+                <button type="button" class="star-btn<?php echo ($userState['user_rating'] !== null && (int) $userState['user_rating'] >= $s) ? ' is-active' : ''; ?>" data-rate-score="<?php echo $s; ?>" aria-label="<?php echo $s; ?> bintang"><?php echo iro_icon('star', 'ico'); ?></button>
               <?php endfor; ?>
             </div>
           </div>
@@ -251,7 +251,7 @@ require __DIR__ . '/includes/navbar.php';
                 $tScore = $tr['external_score'] !== null ? ' · ' . number_format((float) $tr['external_score'], 1) : '';
               ?>
               <?php if ($tUrl !== ''): ?>
-                <a class="badge" href="<?php echo e($tUrl); ?>" target="_blank" rel="noopener noreferrer"><?php echo e($tLbl . $tScore); ?> &nearr;</a>
+                <a class="badge" href="<?php echo e($tUrl); ?>" target="_blank" rel="noopener noreferrer"><?php echo e($tLbl . $tScore); ?> <?php echo iro_icon('ext', 'ico-sm'); ?></a>
               <?php else: ?>
                 <span class="badge"><?php echo e($tLbl . $tScore); ?></span>
               <?php endif; ?>
@@ -260,26 +260,20 @@ require __DIR__ . '/includes/navbar.php';
         <?php endif; ?>
 
         <div class="my-note-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <label for="myNoteInput" style="font-size:0.86rem;font-weight:700;">My Note</label>
-            <span class="muted" id="myNoteStatus" style="font-size:0.78rem;">
-              <?php echo $iroCurrentUser !== null ? 'Tersimpan otomatis' : 'Masuk untuk menulis catatan pribadi'; ?>
-            </span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <label for="myNoteInput" style="font-size:0.86rem;font-weight:700;">Catatan Pribadi</label>
+            <?php if ($iroCurrentUser !== null): ?>
+              <span class="muted" id="myNoteStatus" style="font-size:0.78rem;">Tersimpan otomatis</span>
+            <?php endif; ?>
           </div>
           <?php if ($iroCurrentUser !== null): ?>
             <textarea class="textarea" id="myNoteInput" style="min-height:68px;" maxlength="2000" placeholder="Tulis catatan pribadi tentang komik ini..."><?php echo e((string) $userState['note_text']); ?></textarea>
           <?php else: ?>
-            <button type="button" class="btn btn-sm" data-modal-open="authModal" data-auth-mode="login">Masuk untuk memakai My Note</button>
+            <button type="button" class="btn btn-sm" data-modal-open="authModal" data-auth-mode="login">Masuk untuk menulis catatan</button>
           <?php endif; ?>
         </div>
       </div>
     </section>
-
-    <nav class="mobile-quick-tabs" style="margin-top:16px;" aria-label="Akses cepat seluler">
-      <a class="btn btn-sm" href="#detailInfo"># Detail Komik</a>
-      <button type="button" class="btn btn-sm" data-quick-tab="comments">Komentar</button>
-      <button type="button" class="btn btn-sm" data-quick-tab="reviews">Review</button>
-    </nav>
 
     <?php if (count($similarComics) > 0): ?>
       <section class="row-carousel" data-carousel="row" style="margin-top:24px;" aria-label="Komik serupa">
@@ -302,7 +296,7 @@ require __DIR__ . '/includes/navbar.php';
     <section style="margin-top:26px;" aria-label="Chapter, ulasan, dan komentar">
       <div class="detail-tabs" role="tablist" aria-label="Bagian detail komik">
         <button type="button" class="detail-tab is-active" data-detail-tab="chapters" role="tab" aria-selected="true" aria-controls="tabChapters">Chapter (<?php echo (int) $chaptersPage['total']; ?>)</button>
-        <button type="button" class="detail-tab" data-detail-tab="reviews" role="tab" aria-selected="false" aria-controls="tabReviews">Review (<?php echo (int) $verdictSummary['total']; ?>)</button>
+        <button type="button" class="detail-tab" data-detail-tab="reviews" role="tab" aria-selected="false" aria-controls="tabReviews">Ulasan (<?php echo (int) $verdictSummary['total']; ?>)</button>
         <button type="button" class="detail-tab" data-detail-tab="comments" role="tab" aria-selected="false" aria-controls="tabComments">Komentar (<?php echo $commentCount; ?>)</button>
       </div>
 
@@ -310,7 +304,7 @@ require __DIR__ . '/includes/navbar.php';
         <div class="chapter-toolbar">
           <label class="sr-only" for="chapterSearchInput">Cari chapter</label>
           <input class="input" type="search" id="chapterSearchInput" data-chapter-search placeholder="Cari chapter..." style="max-width:260px;min-height:36px;">
-          <button type="button" class="btn btn-sm" data-batch-toggle>&#9745; Pilih</button>
+          <button type="button" class="btn btn-sm" data-batch-toggle><?php echo iro_icon('check_box', 'ico'); ?> Pilih</button>
           <button type="button" class="btn btn-sm" data-chapter-order><?php echo $chOrder === 'asc' ? 'Terlama' : 'Terbaru'; ?></button>
         </div>
 
@@ -332,6 +326,7 @@ require __DIR__ . '/includes/navbar.php';
               <div class="chapter-item<?php echo $isRead ? ' is-read' : ''; ?>">
                 <span style="display:flex;align-items:center;gap:10px;min-width:0;">
                   <input type="checkbox" class="chapter-check" value="<?php echo (int) $ch['id']; ?>" aria-label="Pilih Chapter <?php echo e(format_chapter_number((float) $ch['chapter_number'])); ?>">
+                  <span class="ch-dot" aria-hidden="true"></span>
                   <a href="<?php echo e(base_url('read.php?chapter_id=' . (int) $ch['id'])); ?>">
                     <strong>Ch. <?php echo e(format_chapter_number((float) $ch['chapter_number'])); ?></strong>
                     <?php if (trim((string) $ch['title']) !== ''): ?>
@@ -339,8 +334,8 @@ require __DIR__ . '/includes/navbar.php';
                     <?php endif; ?>
                   </a>
                 </span>
-                <span class="muted" style="font-size:0.78rem;white-space:nowrap;">
-                  <?php echo $isRead ? '&#10003; ' : ''; ?><?php echo e(time_ago_id((string) $ch['published_at'])); ?>
+                <span class="muted" style="font-size:0.78rem;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">
+                  <?php echo $isRead ? iro_icon('check', 'ico-sm') : ''; ?><?php echo e(time_ago_id((string) $ch['published_at'])); ?>
                 </span>
               </div>
             <?php endforeach; ?>
@@ -392,7 +387,7 @@ require __DIR__ . '/includes/navbar.php';
           </form>
         <?php else: ?>
           <div class="panel" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span class="muted">Masuk untuk menulis ulasan dan memberi suara ulasan.</span>
+            <span class="muted">Masuk untuk menulis ulasan komik ini.</span>
             <button type="button" class="btn btn-primary btn-sm" data-modal-open="authModal" data-auth-mode="login">Masuk</button>
           </div>
         <?php endif; ?>
@@ -402,10 +397,6 @@ require __DIR__ . '/includes/navbar.php';
             <button type="button" class="chip" data-review-filter="recommended">Direkomendasikan</button>
             <button type="button" class="chip" data-review-filter="mixed">Campuran</button>
             <button type="button" class="chip" data-review-filter="not_recommended">Tidak disarankan</button>
-          </div>
-          <div class="tab-pills" role="group" aria-label="Urutkan ulasan">
-            <button type="button" class="tab-pill is-active" data-review-sort="helpful">Paling membantu</button>
-            <button type="button" class="tab-pill" data-review-sort="newest">Terbaru</button>
           </div>
         </div>
         <div id="reviewsContainer"></div>

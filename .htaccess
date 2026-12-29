@@ -16,7 +16,7 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule ^(config|database|models|includes|cache|tests|docs|design|\.superpowers|\.git)(/|$) - [F,L]
+  RewriteRule ^(config|database|models|includes|cache|tests|docs|design|\.superpowers|\.impeccable|\.git)(/|$) - [F,L]
 </IfModule>
 
 # Fallback header keamanan dasar
@@ -40,4 +40,5 @@ Options -Indexes
   ExpiresByType image/jpeg "access plus 30 days"
   ExpiresByType image/png "access plus 30 days"
   ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 30 days"
 </IfModule>
